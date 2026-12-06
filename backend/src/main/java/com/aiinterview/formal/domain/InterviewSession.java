@@ -6,7 +6,7 @@ import java.util.List;
 import java.util.UUID;
 
 public final class InterviewSession {
-    static final long SESSION_BUDGET = 180_000;
+    static final long SESSION_BUDGET = 600_000;
     static final long MAIN_BUDGET = 60_000;
     static final long FOLLOW_UP_BUDGET = 30_000;
     static final long UPLOAD_GRACE = 30_000;
@@ -36,6 +36,7 @@ public final class InterviewSession {
     public Long roleId;
     public String resumeId;
     public String projectId;
+    public String interviewerStyle;
     public InterviewCatalog.Role roleSnapshot;
     public InterviewCatalog.ConfirmedResume resumeSnapshot;
     public InterviewCatalog.ConfirmedProject projectSnapshot;
@@ -45,6 +46,8 @@ public final class InterviewSession {
     public InterviewRecords.EndReason endReason;
     public InterviewRecords.EndReason endAfterUpload;
     public List<Question> questions;
+    // Preserve the source wording separately from what the interviewer actually asks.
+    public List<Question> originalQuestions;
     public List<Turn> turns = new ArrayList<>();
     public int questionIndex;
     public long remainingMillis = SESSION_BUDGET;

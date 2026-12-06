@@ -40,36 +40,72 @@ public final class InterviewService implements InterviewRecords {
                 speech.available(), projects.available());
     }
 
-    public View create(String studentId, Long roleId, String projectId) {
-        if (roleId == null || projectId == null || projectId.isBlank()) {
-            throw InterviewProblem.badRequest("请选择岗位和已确认项目");
+    public View create(String studentId, Long roleId, String resumeId, String projectId) {
+        if (roleId == null || (blank(resumeId) && blank(projectId))) {
+            throw InterviewProblem.badRequest("请选择岗位和已确认简历");
         }
+        var styles = List.of("balanced", "gentle", "direct");
+        String selectedStyle = styles.get(java.util.concurrent.ThreadLocalRandom.current().nextInt(styles.size()));
         if (!speech.available()) {
             throw InterviewProblem.speechUnavailable();
         }
         if (!projects.available()) throw InterviewProblem.modelUnavailable();
         var role = catalog.role(studentId, roleId).orElseThrow(() -> InterviewProblem.notFound("岗位不存在"));
-        var project = catalog.confirmedProject(studentId, projectId)
-                .orElseThrow(() -> InterviewProblem.notFound("当前学生没有该已确认项目"));
-        String projectQuestion = projects.firstQuestion(role, project);
+        final String requestedProject = projectId;
+        var resume = !blank(resumeId) ? catalog.confirmedResume(studentId, resumeId)
+                : catalog.confirmedResumes(studentId).stream()
+                    .map(option -> catalog.confirmedResume(studentId, option.id()))
+                    .flatMap(Optional::stream)
+                    .filter(item -> item.projects().stream().anyMatch(project -> project.id().equals(requestedProject)))
+                    .findFirst();
+        var confirmedResume = resume.orElseThrow(() -> InterviewProblem.notFound("当前学生没有该已确认简历"));
+        if (confirmedResume.projects().isEmpty()) throw InterviewProblem.conflict("简历中没有已确认项目，请先补充项目经历");
         InterviewSession session = new InterviewSession();
         session.id = UUID.randomUUID();
+        var project = !blank(projectId) ? confirmedResume.projects().stream().filter(item -> item.id().equals(requestedProject)).findFirst()
+                .orElseThrow(() -> InterviewProblem.notFound("该项目不属于所选简历"))
+                : confirmedResume.projects().get(Math.floorMod(session.id.hashCode(), confirmedResume.projects().size()));
+        String projectQuestion = projects.firstQuestion(role, project, selectedStyle);
         session.studentId = studentId;
         session.roleId = roleId;
-        session.projectId = projectId;
+        session.resumeId = confirmedResume.id();
+        session.projectId = project.id();
+        session.interviewerStyle = selectedStyle;
         session.roleSnapshot = role;
+        session.resumeSnapshot = confirmedResume;
         session.projectSnapshot = project;
-        session.createdAt = clock.millis();
         var questions = new ArrayList<InterviewSession.Question>();
-        questions.add(new InterviewSession.Question(Stage.INTRODUCTION, null, null, null, "请围绕目标岗位做一段简短的自我介绍。",
+        questions.add(new InterviewSession.Question(Stage.INTRODUCTION, null, null, null,
+                "请围绕目标岗位做一段简短的自我介绍。",
                 List.of("岗位相关经历", "个人能力", "条理清晰")));
+        if (!confirmedResume.internships().isEmpty() || !confirmedResume.education().isEmpty()) {
+            questions.add(new InterviewSession.Question(Stage.INTRODUCTION, null, null, null,
+                    introductionQuestion(role, confirmedResume),
+                    List.of("经历与岗位关联", "个人收获", "表达清晰")));
+        }
+        int generatedProjectIndex = questions.size();
         questions.add(new InterviewSession.Question(Stage.PROJECT, null, null, null, projectQuestion,
                 List.of("项目目标", "本人职责", "技术选择与结果")));
+        questions.add(new InterviewSession.Question(Stage.PROJECT, null, null, null,
+                "在" + project.name() + "中，你遇到过什么具体困难，又是如何解决的？",
+                List.of("具体困难", "本人解决过程", "结果与反思")));
         for (var technical : selectTechnicalQuestions(roleId, session.id)) {
             questions.add(new InterviewSession.Question(Stage.TECHNICAL, technical.id(), technical.categoryId(), technical.topic(),
                     technical.text(), technical.referencePoints()));
         }
-        session.questions = List.copyOf(questions);
+        session.originalQuestions = List.copyOf(questions);
+        var fixedIndexes = new ArrayList<Integer>();
+        for (int i = 0; i < questions.size(); i++) if (i != generatedProjectIndex) fixedIndexes.add(i);
+        var rewritten = projects.rewriteQuestions(fixedIndexes.stream().map(i -> questions.get(i).text()).toList(), selectedStyle);
+        var presented = new ArrayList<>(questions);
+        for (int i = 0; i < fixedIndexes.size(); i++) {
+            int index = fixedIndexes.get(i);
+            var original = questions.get(index);
+            presented.set(index, new InterviewSession.Question(original.stage(), original.id(), original.categoryId(), original.topic(),
+                    rewritten.get(i), original.referencePoints()));
+        }
+        session.questions = List.copyOf(presented);
+        session.createdAt = clock.millis();
         session.show(session.questions.get(0), false, session.createdAt);
         store.insert(session);
         return view(session);
@@ -154,8 +190,8 @@ public final class InterviewService implements InterviewRecords {
                     turn.transcript = transcript;
                     turn.status = transcript.isEmpty() ? NO_ANSWER : TRANSCRIBED;
                     turn.rhythm = rhythm.analyze(audio.bytes(), audio.mediaType(), turn.shownAt, turn.startedAt, transcript);
-                    if ((turn.question.stage() == Stage.PROJECT || turn.question.stage() == Stage.TECHNICAL) && !turn.followUp
-                            && current.turns.stream().noneMatch(item -> item.followUp) && !turn.timedOut
+                    if ((turn.question.stage() == Stage.PROJECT || turn.question.stage() == Stage.TECHNICAL)
+                            && followUpsUsed(current) < 2
                             && turn.status == TRANSCRIBED && current.endAfterUpload == null
                             && current.remainingMillis >= ProjectQuestions.MIN_FOLLOW_UP_MILLIS) {
                         current.state = NEEDS_FOLLOW_UP;
@@ -231,10 +267,6 @@ public final class InterviewService implements InterviewRecords {
             String title = blank(experience.title()) ? "相关工作" : experience.title();
             return "你的简历中写到曾在" + organization + "担任" + title + "。请结合这段经历和" + role.name() + "岗位，简要介绍你负责过的工作与收获。";
         }
-        if (!resume.skills().isEmpty()) {
-            String skills = String.join("、", resume.skills().stream().filter(value -> !blank(value)).limit(3).toList());
-            if (!skills.isBlank()) return "请结合简历中列出的" + skills + "等技能，做一段与" + role.name() + "岗位相关的自我介绍。";
-        }
         if (!resume.education().isEmpty()) {
             var education = resume.education().getFirst();
             String school = blank(education.organization()) ? "你的教育经历" : education.organization();
@@ -246,42 +278,57 @@ public final class InterviewService implements InterviewRecords {
     private boolean blank(String value) { return value == null || value.isBlank(); }
 
     private Optional<ProjectDeepDive.GeneratedFollowUp> followUp(InterviewSession session, InterviewSession.Turn turn) {
+        var history = currentHistory(session);
+        int used = followUpsUsed(session);
         if (turn.question.stage() == Stage.PROJECT) {
             return projects.followUp(session.roleSnapshot, session.projectSnapshot,
-                    List.of(new ProjectDeepDive.Exchange(turn.question.text(), turn.transcript)),
-                    catalog.projectFollowUpTemplates(session.roleId), 0, session.remainingMillis);
+                    history, catalog.projectFollowUpTemplates(session.roleId), used, session.remainingMillis, session.interviewerStyle);
         }
         if (turn.question.stage() == Stage.TECHNICAL) {
-            var question = new InterviewCatalog.TechnicalQuestion(turn.question.id(), turn.question.categoryId(), turn.question.topic(),
-                    turn.question.text(), turn.question.referencePoints(), "技术题");
+            var original = session.originalQuestions == null ? session.questions.get(session.questionIndex)
+                    : session.originalQuestions.get(session.questionIndex);
+            var question = new InterviewCatalog.TechnicalQuestion(original.id(), original.categoryId(), original.topic(),
+                    original.text(), original.referencePoints(), "技术题");
             return projects.technicalFollowUp(session.roleSnapshot, question,
                     catalog.knowledge(session.roleId, turn.question.categoryId()),
-                    catalog.questionFollowUps(turn.question.id()), turn.transcript, 0, session.remainingMillis);
+                    catalog.questionFollowUps(turn.question.id()), history, used, session.remainingMillis, session.interviewerStyle);
         }
         return Optional.empty();
     }
 
+    private int followUpsUsed(InterviewSession session) {
+        int count = 0;
+        for (int i = session.turns.size() - 1; i >= 0 && session.turns.get(i).followUp; i--) count++;
+        return count;
+    }
+
+    private List<ProjectDeepDive.Exchange> currentHistory(InterviewSession session) {
+        int start = session.turns.size() - 1;
+        while (start > 0 && session.turns.get(start).followUp) start--;
+        return session.turns.subList(start, session.turns.size()).stream()
+                .map(item -> new ProjectDeepDive.Exchange(item.question.text(), item.transcript)).toList();
+    }
+
     /**
      * Keep the formal interview broad, while retaining a graceful fallback for legacy or
-     * administrator-created question banks that have fewer than three usable questions.
+     * administrator-created question banks, while requiring two distinct technical questions.
      */
     private List<InterviewCatalog.TechnicalQuestion> selectTechnicalQuestions(Long roleId, UUID sessionId) {
         var available = new ArrayList<>(catalog.technicalQuestions(roleId));
         var scoredTechnical = available.stream().filter(question -> !Set.of("项目经历追问题", "行为或沟通题")
                 .contains(question.questionType())).toList();
-        if (!scoredTechnical.isEmpty()) available = new ArrayList<>(scoredTechnical);
-        if (available.isEmpty()) throw InterviewProblem.conflict("该岗位暂无可用技术题");
-        if (available.size() < 3) return List.of(available.getFirst());
+        available = new ArrayList<>(scoredTechnical);
+        if (available.size() < 2) throw InterviewProblem.conflict("该岗位至少需要两道可用技术题，请先补充题库");
 
         Collections.shuffle(available, new java.util.Random(sessionId.getMostSignificantBits() ^ sessionId.getLeastSignificantBits()));
         var byTopic = new LinkedHashMap<Long, InterviewCatalog.TechnicalQuestion>();
         for (var question : available) byTopic.putIfAbsent(question.categoryId(), question);
         var selected = new ArrayList<>(byTopic.values());
         for (var question : available) {
-            if (selected.size() >= 3) break;
+            if (selected.size() >= 2) break;
             if (!selected.contains(question)) selected.add(question);
         }
-        return selected.subList(0, Math.min(3, selected.size()));
+        return selected.subList(0, 2);
     }
 
     private View view(InterviewSession session) {
@@ -291,7 +338,7 @@ public final class InterviewService implements InterviewRecords {
         if (session.state == RECORDING) {
             left -= Math.max(0, Math.min(now, turn.deadlineAt) - turn.startedAt);
         }
-        return new View(session.id, session.state, session.roleId, session.resumeId, session.projectId, session.questionIndex + 1,
+        return new View(session.id, session.state, session.roleId, session.resumeId, session.projectId, session.interviewerStyle, session.questionIndex + 1,
                 session.questions.size(), left, now, session.endReason,
                 session.state == ENDED ? null : new Prompt(turn.id, turn.question.stage(),
                         turn.question.text(), turn.followUp, turn.deadlineAt, turn.uploadBy));
@@ -305,8 +352,8 @@ public final class InterviewService implements InterviewRecords {
     /** The candidate endpoint intentionally excludes scoring-only workflow details. */
     public CandidateView candidateView(View session) {
         CandidatePrompt prompt = session.turn() == null ? null : new CandidatePrompt(session.turn().id(), session.turn().text(),
-                session.turn().stage(), session.turn().followUp(), session.turn().deadlineAt(), session.turn().uploadBy());
-        return new CandidateView(session.id(), candidateState(session.state()), session.roleId(), session.projectId(), session.total(),
+                session.turn().deadlineAt(), session.turn().uploadBy());
+        return new CandidateView(session.id(), candidateState(session.state()), session.roleId(), session.resumeId(), session.interviewerStyle(),
                 session.remainingMillis(), session.serverTime(), session.endReason(), prompt);
     }
 
@@ -317,11 +364,11 @@ public final class InterviewService implements InterviewRecords {
         };
     }
 
-    public record CandidatePrompt(UUID id, String text, Stage stage, boolean followUp, long deadlineAt, long uploadBy) {}
+    public record CandidatePrompt(UUID id, String text, long deadlineAt, long uploadBy) {}
 
-    public record CandidateView(UUID id, String state, Long roleId, String projectId, int total,
+    public record CandidateView(UUID id, String state, Long roleId, String resumeId, String interviewerStyle,
                                 long remainingMillis, long serverTime, EndReason endReason, CandidatePrompt turn) {}
 
-    public record View(UUID id, InterviewSession.State state, Long roleId, String resumeId, String projectId, int index, int total,
+    public record View(UUID id, InterviewSession.State state, Long roleId, String resumeId, String projectId, String interviewerStyle, int index, int total,
                 long remainingMillis, long serverTime, EndReason endReason, Prompt turn) {}
 }

@@ -36,7 +36,7 @@ final class InterviewController {
     @PostMapping(consumes = MediaType.APPLICATION_JSON_VALUE)
     @ResponseStatus(HttpStatus.CREATED)
     InterviewService.CandidateView create(HttpServletRequest request, @RequestBody StartInterview body) {
-        return candidate(service.create(student(request), body.roleId(), body.projectId()));
+        return candidate(service.create(student(request), body.roleId(), body.resumeId(), body.projectId()));
     }
 
     @GetMapping("/{id}")
@@ -115,7 +115,7 @@ final class InterviewController {
         };
     }
 
-    record StartInterview(Long roleId, String projectId) {}
+    record StartInterview(Long roleId, String resumeId, String projectId) {}
 
     record FinishInterview(InterviewRecords.EndReason reason) {}
 }

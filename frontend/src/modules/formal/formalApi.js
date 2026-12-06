@@ -7,7 +7,7 @@ export function createFormalApi() {
 
   return {
     options: () => call('/options'),
-    create: (roleId, projectId) => post('', { roleId, projectId }),
+    create: (roleId, resumeId, projectId) => post('', { roleId, resumeId, projectId }, 90000),
     get: (id) => call(`/${id}`),
     start: (id, turn) => post(`/${id}/turns/${turn}/start`),
     stop: (id, turn, finish) => post(`/${id}/turns/${turn}/stop?finish=${finish}`),

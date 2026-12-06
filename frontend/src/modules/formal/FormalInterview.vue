@@ -13,7 +13,20 @@ const api = createFormalApi()
 const storageKey = `formal-interview.session.${auth.user?.id ?? ''}`
 const options = ref(null)
 const roleId = ref('')
+const resumeId = ref('')
 const projectId = ref('')
+const voiceStatus = ref(null)
+const showSubtitle = ref(false)
+const speechUrl = ref('')
+const speechLoading = ref(false)
+const speechError = ref('')
+const speechNeedsPlay = ref(false)
+const speechElement = ref(null)
+const voiceProfiles = {
+  balanced: { label: '自然专业', voice: 'xiaoyun', rate: 0 },
+  gentle: { label: '温和鼓励', voice: 'xiaoyun', rate: -120 },
+  direct: { label: '简洁直接', voice: 'xiaogang', rate: 80 },
+}
 const session = ref(null)
 const error = ref('')
 const busyAction = ref('')
@@ -53,16 +66,9 @@ let audioContext
 let analyser
 let meterTimer
 let silentSince = 0
+let speechRevision = 0
 const meterBars = [12, 22, 32, 42, 52, 62, 72, 82]
 
-const stageOrder = ['INTRODUCTION', 'PROJECT', 'TECHNICAL']
-const stageSteps = [
-  { key: 'INTRODUCTION', label: '自我介绍', note: '开场破冰', tone: 'is-stage-intro' },
-  { key: 'PROJECT', label: '项目深挖', note: '真实经历与 AI 追问', tone: 'is-stage-project' },
-  { key: 'TECHNICAL', label: '技术问答', note: '岗位核心考察', tone: 'is-stage-tech' },
-]
-const stages = { INTRODUCTION: '自我介绍', PROJECT: '项目深挖', TECHNICAL: '技术问答' }
-const stageTones = { INTRODUCTION: 'is-stage-intro', PROJECT: 'is-stage-project', TECHNICAL: 'is-stage-tech' }
 const endings = { COMPLETED: '本场正式模拟已完成', TIME_LIMIT: '本场模拟时间已到', EARLY_EXIT: '本场模拟已提前结束', INTERRUPTED: '本场模拟已标记中断' }
 const endingBadges = {
   COMPLETED: { label: '顺利完成', tone: 'is-completed' },
@@ -71,8 +77,8 @@ const endingBadges = {
   INTERRUPTED: { label: '技术中断', tone: 'is-ended-danger' },
 }
 const endingNotes = {
-  COMPLETED: '你已稳稳走完三阶段语音模拟，所有回答均已安全保存。现在就去查看五维评估报告，复盘本次亮点与提升空间吧。',
-  TIME_LIMIT: '整场 3 分钟有效作答已结束，已提交的回答均已妥善保存。前往五维报告查看表现与薄弱项复练建议。',
+  COMPLETED: '本场回答已保存，可以前往报告查看表现与改进建议。',
+  TIME_LIMIT: '整场有效作答时间已结束，已提交的回答均已保存。',
   EARLY_EXIT: '已提交的回答已保存并计入评估，未作答题目不计分。你可以随时回来继续打磨表达。',
   INTERRUPTED: '中断前已保存的回答均已保留并纳入报告，未完成题目不会影响已完成部分的记录。',
 }
@@ -108,29 +114,22 @@ const turnTimerDisplay = computed(() => {
   if (pending.value?.blob?.size) {
     return { label: '本题状态', value: '录音已暂存', unit: '', idle: true }
   }
-  if (session.value?.state === 'AUDIO_SAVED') {
-    return { label: '本题状态', value: '已收音 · 待转写', unit: '', idle: true }
-  }
-  if (session.value?.state === 'NEEDS_FOLLOW_UP') {
-    return { label: '本题状态', value: '本题已作答', unit: '', idle: true }
+  if (session.value?.state === 'PROCESSING') {
+    return { label: '本题状态', value: '回答处理中', unit: '', idle: true }
   }
   if (isAudioLost.value) {
     return { label: '本题状态', value: '等待状态同步', unit: '', idle: true }
   }
-  const limitSeconds = session.value?.turn?.followUp ? 30 : 60
-  return { label: '本题限时', value: `准备作答（限时 ${limitSeconds} 秒）`, unit: '', idle: true }
+  return { label: '本题状态', value: '准备作答', unit: '', idle: true }
 })
-const canRetryProcessing = computed(() => ['AUDIO_SAVED', 'NEEDS_FOLLOW_UP'].includes(session.value?.state))
-const retryButtonLabel = computed(() => (
-  session.value?.state === 'NEEDS_FOLLOW_UP' ? '重试生成追问' : '重试语音转写'
-))
+const canRetryProcessing = computed(() => session.value?.state === 'PROCESSING')
+const retryButtonLabel = computed(() => '重试处理')
 const busyButtonLabel = computed(() => {
   switch (busyAction.value) {
     case 'start': return '正在准备录音…'
     case 'submit':
     case 'upload': return '正在提交并转写…'
-    case 'retry': return session.value?.state === 'NEEDS_FOLLOW_UP' ? '正在重试生成追问…' : '正在重试语音转写…'
-    case 'skip': return '正在进入下一题…'
+    case 'retry': return '正在重新处理回答…'
     case 'refresh': return '正在同步状态…'
     case 'end': return '正在结束模拟…'
     default: return '正在处理…'
@@ -142,10 +141,7 @@ const busyStatusMessage = computed(() => {
     case 'start': return '正在开启麦克风并获取本题，请稍候…'
     case 'submit':
     case 'upload': return `正在上传录音并进行语音转写，通常需要 10–30 秒，请勿刷新或关闭页面。${waitSuffix}`
-    case 'retry': return session.value?.state === 'NEEDS_FOLLOW_UP'
-      ? `正在重新生成项目追问，通常需要 5–15 秒，请稍候…${waitSuffix}`
-      : `正在重新进行语音转写，通常需要 10–30 秒，请勿刷新或关闭页面。${waitSuffix}`
-    case 'skip': return '正在跳过追问并加载下一题…'
+    case 'retry': return `正在重新处理回答，请稍候…${waitSuffix}`
     case 'refresh': return '正在同步最新会话状态…'
     case 'end': return '正在结束本场模拟并保存记录…'
     default: return '正在处理，请稍候…'
@@ -168,8 +164,7 @@ const turnStatusNotice = computed(() => {
   if (recording.value) return null
   if (busy.value) return { tone: 'is-info', text: busyStatusMessage.value }
   if (pending.value?.blob?.size) return { tone: 'is-warning', text: '录音已保留在本页，请勿刷新或关闭页面，可点击下方按钮重试上传。' }
-  if (session.value?.state === 'AUDIO_SAVED') return { tone: 'is-warning', text: '录音已保存至服务器，但语音转写暂未完成。可点击下方按钮重试语音转写。' }
-  if (session.value?.state === 'NEEDS_FOLLOW_UP') return { tone: 'is-warning', text: '本题回答已保存，但项目追问暂未生成。可重试生成追问，或跳过追问直接进入下一题。' }
+  if (session.value?.state === 'PROCESSING') return { tone: 'is-warning', text: '回答已保存，处理暂未完成。请点击下方按钮重试。' }
   if (isAudioLost.value) {
     const waitTip = uploadWaitSeconds.value > 0 ? `（约 ${uploadWaitSeconds.value} 秒后将自动同步）` : ''
     return {
@@ -178,7 +173,7 @@ const turnStatusNotice = computed(() => {
     }
   }
   if (session.value?.state === 'READY' && !pending.value) {
-    return { tone: 'is-info', text: '题目已展示。准备好后开始录音，系统会在报告中分析本题的答题节奏。' }
+    return { tone: 'is-info', text: '准备好后开始录音，系统会在报告中分析答题节奏。' }
   }
   return null
 })
@@ -187,7 +182,7 @@ const hasUnsavedAudio = computed(() => recording.value || Boolean(pending.value?
 const shouldGuardLeave = computed(() => busy.value || hasUnsavedAudio.value || hasActiveSession.value)
 const showRefreshOptions = computed(() =>
   !options.value || !options.value.asrReady || !options.value.modelReady
-  || !options.value.roles.length || !options.value.projects.length || Boolean(error.value)
+  || !options.value.roles.length || !options.value.resumes.length || Boolean(error.value)
 )
 const viewPhase = computed(() => {
   if (!session.value) return 'settings'
@@ -202,13 +197,8 @@ const activeRoleName = computed(() => {
   const targetRoleId = session.value?.roleId ?? roleId.value
   return options.value?.roles?.find((role) => role.id === targetRoleId)?.name || ''
 })
-const activeProjectName = computed(() => {
-  const targetProjectId = session.value?.projectId ?? projectId.value
-  return options.value?.projects?.find((project) => project.id === targetProjectId)?.name || ''
-})
-const currentStageIndex = computed(() => stageOrder.indexOf(session.value?.turn?.stage || ''))
 const canRestartSameConfig = computed(() => Boolean(
-  options.value?.asrReady && options.value?.modelReady && roleId.value && projectId.value && !busy.value
+  options.value?.asrReady && options.value?.modelReady && roleId.value && resumeId.value && !busy.value
 ))
 const hasMoreMenuItems = computed(() => Boolean(
   session.value && (!recording.value || !pending.value)
@@ -232,11 +222,12 @@ watch(viewPhase, (next, prev) => {
 watch(() => session.value?.turn?.id, (next, prev) => {
   urgentAnnouncement.value = ''
   if (prev && next && next !== prev) focusRegion(turnHeadingRef)
+  resetSpeech()
+  if (next && voiceStatus.value?.ttsConfigured) void speakQuestion()
 })
 watch(() => session.value?.turn?.text, (next, prev) => {
   if (next && !prev) {
-    const stageName = stages[session.value?.turn?.stage] || '当前题目'
-    politeAnnouncement.value = `${stageName}${session.value?.turn?.followUp ? '追问' : ''}已显示：${next}`
+    politeAnnouncement.value = '面试官提出了新问题。'
     focusRegion(turnHeadingRef)
   } else if (!next) {
     politeAnnouncement.value = ''
@@ -246,7 +237,7 @@ watch(isUrgent, (urgent, prev) => {
   if (urgent && !prev) urgentAnnouncement.value = '本题剩余 10 秒内，到期将自动提交。'
   else if (!urgent) urgentAnnouncement.value = ''
 })
-watch([roleId, projectId], () => {
+watch([roleId, resumeId], () => {
   if (!session.value && error.value) error.value = ''
 })
 onBeforeUnmount(() => document.documentElement.classList.remove('is-focus'))
@@ -255,14 +246,47 @@ function sync(value) {
   now.value = Date.now()
   clockOffset = value.serverTime - now.value
   session.value = value
+  if (value.resumeId) resumeId.value = value.resumeId
   if (value.state !== 'AWAITING_AUDIO' || value.turn?.id !== autoRefreshedTurnId) {
     if (value.state !== 'AWAITING_AUDIO') autoRefreshedTurnId = null
   }
   if (value.state === 'ENDED') {
+    resetSpeech()
     sessionStorage.removeItem(storageKey)
     releaseMicrophone()
   } else {
     sessionStorage.setItem(storageKey, value.id)
+  }
+}
+
+function resetSpeech() {
+  speechRevision++
+  speechElement.value?.pause()
+  if (speechUrl.value) URL.revokeObjectURL(speechUrl.value)
+  speechUrl.value = ''
+  speechError.value = ''
+  speechLoading.value = false
+  speechNeedsPlay.value = false
+}
+
+async function speakQuestion() {
+  const turn = session.value?.turn
+  if (!turn?.text || session.value?.state !== 'READY' || !voiceStatus.value?.ttsConfigured) return
+  resetSpeech()
+  const revision = speechRevision
+  const profile = voiceProfiles[session.value.interviewerStyle] || voiceProfiles.balanced
+  speechLoading.value = true
+  try {
+    const blob = await api.speak(turn.text, profile.voice, profile.rate)
+    if (revision !== speechRevision) return
+    speechUrl.value = URL.createObjectURL(blob)
+    await nextTick()
+    if (revision !== speechRevision) return
+    try { await speechElement.value?.play() } catch { speechNeedsPlay.value = true }
+  } catch {
+    if (revision === speechRevision) speechError.value = '语音暂时无法播放，可重试或查看文字问题。'
+  } finally {
+    if (revision === speechRevision) speechLoading.value = false
   }
 }
 
@@ -289,7 +313,7 @@ async function checkLatestWhileBusy() {
     const prevTurnId = session.value.turn?.id
     const latest = await api.get(session.value.id)
     if (latest.state === 'ENDED' || latest.turn?.id !== prevTurnId || latest.state !== prevState) {
-      if (latest.turn?.id !== prevTurnId || ['AUDIO_SAVED', 'NEEDS_FOLLOW_UP', 'ENDED'].includes(latest.state)) {
+      if (latest.turn?.id !== prevTurnId || ['PROCESSING', 'ENDED'].includes(latest.state)) {
         pending.value = null
       }
       sync(latest)
@@ -430,11 +454,12 @@ function loadOptions() {
         if (!roleId.value || !result.roles.some((role) => role.id === roleId.value)) {
           roleId.value = result.roles[0]?.id || ''
         }
-        const queryProject = result.projects.find((project) => project.id === route.query.projectId)?.id
-        if (queryProject) {
-          projectId.value = queryProject
-        } else if (!projectId.value || !result.projects.some((project) => project.id === projectId.value)) {
-          projectId.value = result.projects[0]?.id || ''
+        const queryProject = result.projects.find((project) => project.id === route.query.projectId)
+        if (queryProject && !resumeId.value) {
+          projectId.value = queryProject.id
+          resumeId.value = queryProject.resumeId
+        } else if (!resumeId.value || !result.resumes.some((resume) => resume.id === resumeId.value)) {
+          resumeId.value = result.resumes[0]?.id || ''
         }
       })
       .catch((failure) => {
@@ -451,7 +476,8 @@ function create() {
   return perform(async () => {
     await microphone()
     try {
-      sync(await api.create(roleId.value, projectId.value))
+      const requestedProject = options.value?.projects.find((project) => project.id === projectId.value && project.resumeId === resumeId.value)
+      sync(await api.create(roleId.value, resumeId.value, requestedProject?.id))
     } finally {
       releaseMicrophone()
     }
@@ -460,6 +486,7 @@ function create() {
 
 function startRecording() {
   return perform(async () => {
+    resetSpeech()
     await microphone()
     const { id, turn } = session.value
     try {
@@ -519,7 +546,7 @@ async function uploadPending(stoppedOnServer = false) {
   } catch (failure) {
     const latest = await api.get(id).catch(() => null)
     if (latest) {
-      if (latest.turn?.id !== turnId || ['AUDIO_SAVED', 'NEEDS_FOLLOW_UP'].includes(latest.state)) {
+      if (latest.turn?.id !== turnId || latest.state === 'PROCESSING') {
         pending.value = null
       }
       sync(latest)
@@ -555,7 +582,6 @@ function submitRecording(finish = false) {
 
 const refresh = () => perform(async () => sync(await api.get(session.value.id)), 'refresh')
 const retry = () => perform(async () => sync(await api.retry(session.value.id, session.value.turn.id)), 'retry')
-const skip = () => perform(async () => sync(await api.skipFollowUp(session.value.id, session.value.turn.id)), 'skip')
 const retryUpload = () => perform(() => uploadPending(false), 'upload')
 
 function end(reason) {
@@ -597,6 +623,7 @@ async function confirmEnd(reason) {
 }
 
 function returnToSettings() {
+  resetSpeech()
   session.value = null
   error.value = ''
   pending.value = null
@@ -605,10 +632,10 @@ function returnToSettings() {
 
 function restartWithSameConfig() {
   const prevRoleId = session.value?.roleId ?? roleId.value
-  const prevProjectId = session.value?.projectId ?? projectId.value
+  const prevResumeId = session.value?.resumeId ?? resumeId.value
   returnToSettings()
   if (prevRoleId) roleId.value = prevRoleId
-  if (prevProjectId) projectId.value = prevProjectId
+  if (prevResumeId) resumeId.value = prevResumeId
   if (canRestartSameConfig.value) void create()
 }
 
@@ -654,6 +681,10 @@ onBeforeRouteLeave(async () => {
 
 onMounted(() => {
   loadOptions()
+  api.voiceStatus().then((result) => {
+    voiceStatus.value = result
+    if (result.ttsConfigured && session.value?.state === 'READY') void speakQuestion()
+  }).catch(() => { voiceStatus.value = { ttsConfigured: false } })
   window.addEventListener('beforeunload', beforeUnload)
   interval = setInterval(() => {
     now.value = Date.now()
@@ -673,6 +704,7 @@ onMounted(() => {
 })
 
 onUnmounted(() => {
+  resetSpeech()
   clearInterval(interval)
   window.removeEventListener('beforeunload', beforeUnload)
   stopMicTest()
@@ -684,30 +716,21 @@ onUnmounted(() => {
   <main class="page-shell formal">
     <header v-if="!session" class="page-heading">
       <h1 ref="settingsHeadingRef" tabindex="-1">正式模拟面试</h1>
-      <p class="muted">围绕你已核对确认的真实简历项目开展三阶段语音模拟，练熟校招现场表达。</p>
+      <p class="muted">选择目标岗位和已确认简历，与 AI 面试官进行语音模拟。</p>
     </header>
 
     <section v-if="!session" class="surface formal-settings" aria-label="面试设置">
       <ElAlert v-if="error" class="formal-error" type="error" :title="error" closable show-icon @close="error = ''" />
-      <div class="formal-blueprint" aria-label="三阶段面试流程">
-        <ol class="formal-blueprint__steps">
-          <li v-for="(step, idx) in stageSteps" :key="step.key" class="formal-blueprint__step">
-            <span class="formal-blueprint__dot" :class="step.tone" aria-hidden="true">{{ idx + 1 }}</span>
-            <span class="formal-blueprint__text">
-              <strong>{{ step.label }}</strong>
-              <small>{{ step.note }}</small>
-            </span>
-          </li>
-        </ol>
+      <div class="formal-blueprint" aria-label="模拟规则">
         <ul class="formal-rules">
-          <li>主问题限时 60 秒 · 追问 30 秒</li>
-          <li>整场有效作答共 3 分钟</li>
-          <li>题目先展示再开录，到期自动提交并保留首次录音</li>
+          <li>每次作答限时 30 或 60 秒，到期自动提交</li>
+          <li>整场有效作答最多 10 分钟</li>
+          <li>面试结束后可在报告中查看各环节和反馈</li>
         </ul>
       </div>
 
       <div v-if="!options && busyAction === 'load'" class="formal-settings__skeleton" role="status" aria-live="polite">
-        <p class="formal-status is-info formal-settings__loading">正在加载目标岗位与已确认项目…</p>
+        <p class="formal-status is-info formal-settings__loading">正在加载目标岗位与已确认简历…</p>
         <ElSkeleton :rows="2" animated />
       </div>
       <div
@@ -730,12 +753,13 @@ onUnmounted(() => {
           </ElSelect>
         </div>
         <div class="formal-field">
-          <label for="formal-project-select">已确认项目</label>
-          <ElSelect id="formal-project-select" v-model="projectId" aria-label="已确认项目" placeholder="选择已确认项目" :disabled="busy">
-            <ElOption v-for="project in options?.projects" :key="project.id" :label="project.name" :value="project.id" />
+          <label for="formal-resume-select">已确认简历</label>
+          <ElSelect id="formal-resume-select" v-model="resumeId" aria-label="已确认简历" placeholder="选择已确认简历" :disabled="busy">
+            <ElOption v-for="resume in options?.resumes" :key="resume.id" :label="resume.label" :value="resume.id" />
           </ElSelect>
         </div>
       </div>
+      <p v-if="voiceStatus && !voiceStatus.ttsConfigured" class="formal-empty-hint">语音播报暂未配置，将显示文字问题。</p>
       <div v-if="selectedRole?.skills?.length" class="formal-role-skills">
         <span class="formal-role-skills__label">岗位考察重点</span>
         <div class="tags">
@@ -745,7 +769,7 @@ onUnmounted(() => {
       <p v-if="options && !options.roles.length" class="formal-empty-hint">
         当前暂无开放的模拟岗位，可先前往 <RouterLink to="/demos">典型示范</RouterLink> 或 <RouterLink to="/training">模拟训练</RouterLink> 熟悉题型。
       </p>
-      <p v-if="options && !options.projects.length" class="formal-empty-hint">请先在 <RouterLink to="/resumes">简历管理</RouterLink> 中确认一个项目。</p>
+      <p v-if="options && !options.resumes.length" class="formal-empty-hint">请先在 <RouterLink to="/resumes">简历管理</RouterLink> 中确认包含项目经历的简历。</p>
       <div class="formal-mic-check" :class="{ 'is-active': micTesting, 'is-ready': micChecked }">
         <div class="formal-mic-check__info">
           <div class="formal-mic-check__head">
@@ -781,7 +805,7 @@ onUnmounted(() => {
         <ElButton
           type="primary"
           :loading="busyAction === 'create'"
-          :disabled="(busy && busyAction !== 'create') || !roleId || !projectId || !options?.asrReady || !options?.modelReady"
+          :disabled="(busy && busyAction !== 'create') || !roleId || !resumeId || !options?.asrReady || !options?.modelReady"
           @click="create"
         >
           {{ micChecked ? '开始正式模拟' : '检查麦克风并开始' }}
@@ -802,14 +826,6 @@ onUnmounted(() => {
           <dt>目标岗位</dt>
           <dd>{{ activeRoleName }}</dd>
         </div>
-        <div v-if="activeProjectName" class="formal-result__stat">
-          <dt>围绕项目</dt>
-          <dd>{{ activeProjectName }}</dd>
-        </div>
-        <div class="formal-result__stat">
-          <dt>模拟进度</dt>
-          <dd class="num">第 {{ session.index }} / {{ session.total }} 题</dd>
-        </div>
       </dl>
       <div class="formal-actions">
         <RouterLink class="formal-report-link" :to="'/reports/' + session.id">查看五维评估报告</RouterLink>
@@ -820,30 +836,11 @@ onUnmounted(() => {
 
     <section v-else class="surface formal-turn" aria-label="当前问题">
       <ElAlert v-if="error" class="formal-error" type="error" :title="error" closable show-icon @close="error = ''" />
-      <div v-if="activeRoleName || activeProjectName" class="formal-context">
+      <div v-if="activeRoleName" class="formal-context">
         <span v-if="activeRoleName" class="formal-context__item">{{ activeRoleName }}</span>
-        <span v-if="activeRoleName && activeProjectName" class="formal-context__sep" aria-hidden="true">·</span>
-        <span v-if="activeProjectName" class="formal-context__item is-project">项目：{{ activeProjectName }}</span>
       </div>
-      <ol class="formal-stage-rail" aria-label="三阶段进度">
-        <li
-          v-for="(step, idx) in stageSteps"
-          :key="step.key"
-          class="formal-stage-rail__item"
-          :class="{ 'is-current': idx === currentStageIndex, 'is-done': currentStageIndex > idx }"
-          :aria-current="idx === currentStageIndex ? 'step' : undefined"
-        >
-          <span class="formal-stage-rail__dot num" aria-hidden="true">{{ idx + 1 }}</span>
-          <span>{{ step.label }}</span>
-        </li>
-      </ol>
       <div class="formal-progress">
-        <div class="formal-progress__meta">
-          <span class="formal-stage-tag" :class="stageTones[session.turn.stage] || 'is-stage-intro'">
-            {{ stages[session.turn.stage] }}{{ session.turn.followUp ? ' · 追问' : '' }}
-          </span>
-          <span class="muted num">第 {{ session.index }} / {{ session.total }} 题</span>
-        </div>
+        <div class="formal-progress__meta"><span class="muted">面试进行中</span></div>
         <div v-if="hasMoreMenuItems" class="session-tools">
           <ElDropdown trigger="click" placement="bottom-end" :disabled="busy">
             <ElButton text :disabled="busy" class="formal-more-btn">
@@ -862,9 +859,18 @@ onUnmounted(() => {
           </ElDropdown>
         </div>
       </div>
-      <h1 ref="turnHeadingRef" tabindex="-1" class="formal-question" :class="{ 'is-placeholder': !session.turn.text }">
-        {{ session.turn.text || '点击下方“开始录音”后显示本题并开始计时' }}
+      <h1 ref="turnHeadingRef" tabindex="-1" class="formal-question">
+        {{ showSubtitle || !voiceStatus?.ttsConfigured || speechError ? session.turn.text : '请听面试官提问' }}
       </h1>
+      <div class="formal-actions">
+        <template v-if="voiceStatus?.ttsConfigured">
+          <ElButton :loading="speechLoading" :disabled="recording || session.state !== 'READY'" @click="speakQuestion">重新播报</ElButton>
+          <audio v-if="speechUrl" ref="speechElement" controls aria-label="面试官提问录音" @play="speechNeedsPlay = false" />
+          <span v-if="speechNeedsPlay" class="fine-print">浏览器阻止了自动播放，请点击播放器播放。</span>
+        </template>
+        <ElButton text @click="showSubtitle = !showSubtitle">{{ showSubtitle ? '隐藏文字' : '显示文字' }}</ElButton>
+        <span v-if="speechError" role="alert" class="fine-print">{{ speechError }}</span>
+      </div>
 
       <div class="formal-timer num" :class="{ 'is-recording': recording && !isUrgent, 'is-urgent': isUrgent }">
         <div class="formal-timer__primary">
@@ -926,7 +932,6 @@ onUnmounted(() => {
         <ElButton v-if="!busy && isAudioLost" @click="confirmEnd('INTERRUPTED')">
           标记技术中断
         </ElButton>
-        <ElButton v-if="!busy && session.state === 'NEEDS_FOLLOW_UP'" @click="skip">跳过追问，进入下一题</ElButton>
       </div>
     </section>
   </main>

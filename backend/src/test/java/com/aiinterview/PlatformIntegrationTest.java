@@ -53,6 +53,7 @@ class PlatformIntegrationTest {
     @Autowired ObjectMapper json;
     @Autowired UserMapper users;
     @Autowired MutableClock clock;
+    @Autowired org.springframework.jdbc.core.JdbcTemplate jdbc;
     @MockitoBean ModelClient model;
     @MockitoBean SpeechProvider speech;
     @MockitoSpyBean ReportAggregator aggregator;
@@ -196,18 +197,41 @@ class PlatformIntegrationTest {
         when(speech.asrConfigured()).thenReturn(true);
         send(post(root), student, request).andExpect(status().isServiceUnavailable()).andExpect(jsonPath("$.code").value("MODEL_UNAVAILABLE"));
         when(model.available()).thenReturn(true);
-        when(model.completeJson(anyString(), any())).thenReturn(json.createObjectNode().put("question", "你负责了哪部分？"),
-                json.createObjectNode().put("question", "如何验证你的方案？"));
+        var calls = new java.util.concurrent.atomic.AtomicInteger();
+        when(model.completeJson(anyString(), any())).thenAnswer(invocation -> {
+            JsonNode input = invocation.getArgument(1);
+            if (input.has("questions")) {
+                var result = json.createObjectNode();
+                var rewritten = result.putArray("questions");
+                for (JsonNode item : input.path("questions")) {
+                    String original = item.path("question").asText();
+                    String text = item.path("id").asInt() == 0 ? "结合目标岗位，请做一段简短的自我介绍。" : original;
+                    rewritten.addObject().put("id", item.path("id").asInt()).put("question", text);
+                }
+                return result;
+            }
+            return json.createObjectNode().put("question", "面试问题" + calls.incrementAndGet() + "？");
+        });
         when(speech.transcribeRecording(any(), anyString())).thenThrow(new IllegalStateException("transcriber unavailable"))
                 .thenReturn("本人实现业务接口，用事务隔离避免脏读，并测试了持久化结果。");
         send(post(root), outsider, request).andExpect(status().isNotFound());
         var options = good(get(root + "/options"), student, null);
         assertThat(options.at("/projects").path(0).path("id").asText()).isNotBlank();
+        String resumeId = options.at("/resumes/0/id").asText();
+        request = Map.of("roleId", content.job(), "resumeId", resumeId);
+        send(post(root), outsider, request).andExpect(status().isNotFound());
         JsonNode session = parse(send(post(root), student, request).andExpect(status().isCreated()));
-        assertThat(session.at("/turn/text").asText()).contains("自我介绍");
-        assertThat(session.at("/turn/stage").asText()).isEqualTo("INTRODUCTION");
-        assertThat(session.at("/turn/followUp").asBoolean()).isFalse();
+        assertThat(session.path("resumeId").asText()).isEqualTo(resumeId);
+        assertThat(session.path("interviewerStyle").asText()).isIn("balanced", "gentle", "direct");
+        assertThat(session.at("/turn/text").asText()).isEqualTo("结合目标岗位，请做一段简短的自我介绍。");
+        assertThat(session.at("/turn/stage").isMissingNode()).isTrue();
+        assertThat(session.at("/turn/followUp").isMissingNode()).isTrue();
         String sessionId = session.path("id").asText(), path = root + "/" + sessionId;
+        var saved = json.readTree(jdbc.queryForObject("SELECT payload FROM fi_session WHERE session_id = ?", String.class, sessionId));
+        assertThat(saved.at("/originalQuestions/0/text").asText()).isEqualTo("请围绕目标岗位做一段简短的自我介绍。");
+        assertThat(saved.at("/questions/0/text").asText()).isEqualTo(session.at("/turn/text").asText());
+        assertThat(saved.at("/originalQuestions/0/referencePoints")).isEqualTo(saved.at("/questions/0/referencePoints"));
+        assertThat(good(get(path), student, null).path("interviewerStyle")).isEqualTo(session.path("interviewerStyle"));
         send(get(path), outsider, null).andExpect(status().isNotFound());
         String introId = session.at("/turn/id").asText(), intro = path + "/turns/" + introId;
         byte[] original = wav((byte) 99);
@@ -218,26 +242,30 @@ class PlatformIntegrationTest {
         send(multipart(intro + "/audio").file(audio("audio", original)), student, null).andExpect(status().isServiceUnavailable());
         assertThat(good(get(path), student, null).path("state").asText()).isEqualTo("PROCESSING");
         session = good(multipart(intro + "/audio").file(audio("audio", wav((byte) 11))), student, null);
-        assertThat(session.at("/turn/stage").asText()).isEqualTo("PROJECT");
+        assertThat(session.at("/turn/text").asText()).contains("实习公司");
+        session = answerFormal(path, student, session);
+        assertThat(session.at("/turn/text").asText()).startsWith("面试问题");
         good(patch("/api/admin/content/questions/{id}/enabled", content.primary()), admin, Map.of("enabled", false));
-        session = answerFormal(path, student, session);
-        assertThat(session.path("state").asText()).isEqualTo("READY");
-        session = answerFormal(path, student, session);
-        assertThat(session.at("/turn/followUp").asBoolean()).isFalse();
-        session = answerFormal(path, student, session);
+        for (int i = 0; i < 12; i++) session = answerFormal(path, student, session);
         assertThat(session.path("endReason").asText()).isEqualTo("COMPLETED");
         String reportPath = "/api/reports/sessions/" + sessionId;
         var report = waitForReport(student, reportPath);
-        assertThat(report.path("answers")).hasSize(4);
+        assertThat(report.path("answers")).hasSize(14);
+        assertThat(report.at("/answers/0/question").asText()).isEqualTo("结合目标岗位，请做一段简短的自我介绍。");
+        assertThat(report.path("answers").findValuesAsText("stage").stream().filter("PROJECT"::equals)).hasSize(6);
+        assertThat(report.path("answers").findValuesAsText("stage").stream().filter("TECHNICAL"::equals)).hasSize(6);
         assertThat(report.at("/answers/0/timedOut").asBoolean()).isTrue();
         assertThat(report.at("/answers/0/rhythm/available").asBoolean()).isTrue();
         assertThat(report.at("/answers/0/rhythm/recordingMs").asLong()).isEqualTo(1_000);
-        assertThat(report.at("/answers/3/question").asText()).isEqualTo("原题干");
+        assertThat(report.path("answers").findValuesAsText("stage")).contains("INTRODUCTION", "PROJECT", "TECHNICAL");
+        assertThat(report.path("answers").findValuesAsText("question")).anyMatch(text -> text.endsWith("原题干"))
+                .anyMatch(text -> text.endsWith("同类题干"));
         String playback = reportPath + "/audio/" + introId;
         send(get(playback), outsider, null).andExpect(status().isNotFound());
         send(get(playback), admin, null).andExpect(status().isForbidden());
         send(get(playback), student, null).andExpect(content().bytes(original));
 
+        good(patch("/api/admin/content/questions/{id}/enabled", content.primary()), admin, Map.of("enabled", true));
         var second = parse(send(post(root), student, request).andExpect(status().isCreated()));
         String secondPath = root + "/" + second.path("id").asText();
         String secondTurn = secondPath + "/turns/" + second.at("/turn/id").asText();
@@ -295,7 +323,8 @@ class PlatformIntegrationTest {
         var resume = good(multipart("/api/resumes").file(new MockMultipartFile("file", "fixture.pdf", "application/pdf", pdf)), student, null);
         String path = "/api/resumes/" + resume.at("/summary/id").asText();
         var draft = good(put(path + "/parsed-data"), student, Map.of("expectedRevision", resume.at("/summary/revision").asInt(), "payload",
-                Map.of("education", List.of(), "skills", List.of("Java"), "internships", List.of(), "projects", List.of(Map.of(
+                Map.of("education", List.of(), "skills", List.of("Java"), "internships", List.of(Map.of(
+                        "organization", "实习公司", "title", "开发实习生", "period", "2026", "description", "开发接口")), "projects", List.of(Map.of(
                         "name", "课程项目", "goal", "实现课程功能", "responsibility", "接口设计", "techStack", List.of("Java"),
                         "difficulty", "", "solution", "", "result", "", "improvement", "")))));
         good(post(path + "/confirm"), student, Map.of("expectedRevision", draft.at("/summary/revision").asInt()));

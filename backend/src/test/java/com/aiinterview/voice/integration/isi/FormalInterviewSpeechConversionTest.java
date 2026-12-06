@@ -109,7 +109,7 @@ class FormalInterviewSpeechConversionTest {
         good(post(introTurn + "/stop"), student, null);
         JsonNode afterIntro = good(multipart(introTurn + "/audio")
                 .file(new MockMultipartFile("audio", "intro.wav", "audio/wav", introWav)), student, null);
-        assertThat(afterIntro.at("/turn/stage").asText()).isEqualTo("PROJECT");
+        assertThat(afterIntro.at("/turn/text").asText()).contains("课程项目");
 
         // Turn 2: first transcription fails after saving audio, then retry converts stored bytes cleanly.
         String projectTurn = sessionPath + "/turns/" + afterIntro.at("/turn/id").asText();
@@ -122,8 +122,8 @@ class FormalInterviewSpeechConversionTest {
         assertThat(good(get(sessionPath), student, null).path("state").asText()).isEqualTo("PROCESSING");
 
         JsonNode afterRetry = good(post(projectTurn + "/retry"), student, null);
-        assertThat(afterRetry.at("/turn/stage").asText()).isEqualTo("PROJECT");
-        assertThat(afterRetry.at("/turn/followUp").asBoolean()).isTrue();
+        assertThat(afterRetry.at("/turn/text").asText()).contains("如何验证");
+        assertThat(afterRetry.at("/turn/stage").isMissingNode()).isTrue();
 
         verify(asr).transcribe(eq("formal-test-app"), eq("formal-test-token"), eq(introWav), any());
         List<String> conversions = Files.readAllLines(converterFixture.logFile(), StandardCharsets.UTF_8);
@@ -159,6 +159,10 @@ class FormalInterviewSpeechConversionTest {
                 "referencePoints", "脏读、不可重复读、幻读",
                 "sourceNote", "自动化测试",
                 "enabled", true));
+        good(post("/api/admin/content/questions"), admin, Map.of(
+                "jobId", job, "categoryId", category, "title", "索引原理",
+                "content", "请说明数据库索引的用途", "difficulty", "MEDIUM",
+                "referencePoints", "查询效率和维护开销", "sourceNote", "自动化测试", "enabled", true));
         return job;
     }
 

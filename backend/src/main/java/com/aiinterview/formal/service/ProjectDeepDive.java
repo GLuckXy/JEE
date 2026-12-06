@@ -5,16 +5,17 @@ import java.util.Optional;
 
 public interface ProjectDeepDive {
     boolean available();
-    String firstQuestion(InterviewCatalog.Role role, InterviewCatalog.ConfirmedProject project);
+    String firstQuestion(InterviewCatalog.Role role, InterviewCatalog.ConfirmedProject project, String style);
+    List<String> rewriteQuestions(List<String> originals, String style);
 
     Optional<GeneratedFollowUp> followUp(InterviewCatalog.Role role, InterviewCatalog.ConfirmedProject project,
                               List<Exchange> history, List<InterviewCatalog.FollowUpTemplate> templates,
-                              int followUpsUsed, long remainingMillis);
+                              int followUpsUsed, long remainingMillis, String style);
 
     Optional<GeneratedFollowUp> technicalFollowUp(InterviewCatalog.Role role, InterviewCatalog.TechnicalQuestion question,
                                        List<InterviewCatalog.KnowledgeSnippet> knowledge,
-                                       List<InterviewCatalog.FollowUpTemplate> templates, String answer,
-                                       int followUpsUsed, long remainingMillis);
+                                       List<InterviewCatalog.FollowUpTemplate> templates, List<Exchange> history,
+                                       int followUpsUsed, long remainingMillis, String style);
 
     record Exchange(String question, String transcript) {}
 

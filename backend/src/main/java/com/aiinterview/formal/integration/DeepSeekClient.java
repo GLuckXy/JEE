@@ -39,7 +39,7 @@ public final class DeepSeekClient implements ModelClient {
         try {
             String body = json.writeValueAsString(Map.of(
                     "model", model,
-                    "max_tokens", 512,
+                    "max_tokens", 2048,
                     "response_format", Map.of("type", "json_object"),
                     "messages", List.of(Map.of("role", "system", "content", systemPrompt + "\n仅输出 JSON。"),
                             Map.of("role", "user", "content", input.toString()))));

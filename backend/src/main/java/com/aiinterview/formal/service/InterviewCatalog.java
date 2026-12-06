@@ -26,7 +26,7 @@ public interface InterviewCatalog {
 
     record Role(Long id, String name, List<String> skills) {}
 
-    record ProjectOption(String id, String name) {}
+    record ProjectOption(String id, String name, String resumeId) {}
 
     record ResumeOption(String id, String label) {}
 
