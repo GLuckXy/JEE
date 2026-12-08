@@ -714,107 +714,147 @@ onUnmounted(() => {
 
 <template>
   <main class="page-shell formal">
-    <header v-if="!session" class="page-heading">
-      <h1 ref="settingsHeadingRef" tabindex="-1">正式模拟面试</h1>
-      <p class="muted">选择目标岗位和已确认简历，与 AI 面试官进行语音模拟。</p>
+    <header v-if="!session" class="page-head">
+      <div class="page-head__inner">
+        <nav class="page-breadcrumbs" aria-label="面包屑">
+          <span>训练</span>
+          <span class="sep" aria-hidden="true">/</span>
+          <span class="current">正式模拟</span>
+        </nav>
+        <div class="page-head__row">
+          <div class="page-head__main">
+            <div class="page-head__title">
+              <h1 ref="settingsHeadingRef" tabindex="-1">正式模拟面试</h1>
+            </div>
+            <p class="page-head__sub">选择目标岗位和已确认简历，与 AI 面试官进行语音模拟。</p>
+          </div>
+        </div>
+      </div>
     </header>
 
-    <section v-if="!session" class="surface formal-settings" aria-label="面试设置">
-      <ElAlert v-if="error" class="formal-error" type="error" :title="error" closable show-icon @close="error = ''" />
-      <div class="formal-blueprint" aria-label="模拟规则">
-        <ul class="formal-rules">
-          <li>每次作答限时 30 或 60 秒，到期自动提交</li>
-          <li>整场有效作答最多 10 分钟</li>
-          <li>面试结束后可在报告中查看各环节和反馈</li>
-        </ul>
-      </div>
+    <div class="page-body">
+      <template v-if="!session">
+        <section class="surface formal-settings" aria-label="面试设置">
+          <ElAlert v-if="error" class="formal-error" type="error" :title="error" closable show-icon @close="error = ''" />
 
-      <div v-if="!options && busyAction === 'load'" class="formal-settings__skeleton" role="status" aria-live="polite">
-        <p class="formal-status is-info formal-settings__loading">正在加载目标岗位与已确认简历…</p>
-        <ElSkeleton :rows="2" animated />
-      </div>
-      <div
-        v-if="options && (!options.asrReady || !options.modelReady)"
-        class="formal-readiness"
-        role="alert"
-      >
-        <p class="formal-readiness__title">外部服务尚未就绪，暂无法开始正式模拟</p>
-        <ul class="formal-readiness__list">
-          <li v-if="!options.asrReady">语音转写服务尚未配置</li>
-          <li v-if="!options.modelReady">项目提问服务尚未配置</li>
-        </ul>
-        <p class="formal-readiness__hint">请稍后再试，或联系管理员配置完成后点击“刷新选项”。</p>
-      </div>
-      <div v-if="options || busyAction !== 'load'" class="formal-choices">
-        <div class="formal-field">
-          <label for="formal-role-select">目标岗位</label>
-          <ElSelect id="formal-role-select" v-model="roleId" aria-label="目标岗位" placeholder="选择目标岗位" :disabled="busy">
-            <ElOption v-for="role in options?.roles" :key="role.id" :label="role.name" :value="role.id" />
-          </ElSelect>
-        </div>
-        <div class="formal-field">
-          <label for="formal-resume-select">已确认简历</label>
-          <ElSelect id="formal-resume-select" v-model="resumeId" aria-label="已确认简历" placeholder="选择已确认简历" :disabled="busy">
-            <ElOption v-for="resume in options?.resumes" :key="resume.id" :label="resume.label" :value="resume.id" />
-          </ElSelect>
-        </div>
-      </div>
-      <p v-if="voiceStatus && !voiceStatus.ttsConfigured" class="formal-empty-hint">语音播报暂未配置，将显示文字问题。</p>
-      <div v-if="selectedRole?.skills?.length" class="formal-role-skills">
-        <span class="formal-role-skills__label">岗位考察重点</span>
-        <div class="tags">
-          <span v-for="skill in selectedRole.skills.slice(0, 6)" :key="skill" class="formal-skill-chip">{{ skill }}</span>
-        </div>
-      </div>
-      <p v-if="options && !options.roles.length" class="formal-empty-hint">
-        当前暂无开放的模拟岗位，可先前往 <RouterLink to="/demos">典型示范</RouterLink> 或 <RouterLink to="/training">模拟训练</RouterLink> 熟悉题型。
-      </p>
-      <p v-if="options && !options.resumes.length" class="formal-empty-hint">请先在 <RouterLink to="/resumes">简历管理</RouterLink> 中确认包含项目经历的简历。</p>
-      <div class="formal-mic-check" :class="{ 'is-active': micTesting, 'is-ready': micChecked }">
-        <div class="formal-mic-check__info">
-          <div class="formal-mic-check__head">
-            <span class="formal-mic-check__title">麦克风试音</span>
-            <span v-if="micChecked" class="formal-mic-check__badge">收音正常</span>
-            <span v-else-if="micTesting" class="formal-mic-check__badge is-listening">监听中</span>
-            <span v-if="micDeviceLabel" class="formal-mic-check__device">{{ micDeviceLabel }}</span>
+          <div class="formal-blueprint" aria-label="模拟规则">
+            <div class="formal-rule-item">
+              <span class="formal-rule__kicker mono">01 · 单题限时</span>
+              <p>每次作答限时 30 或 60 秒，到期自动提交</p>
+            </div>
+            <div class="formal-rule-item">
+              <span class="formal-rule__kicker mono">02 · 整场时长</span>
+              <p>整场有效作答最多 10 分钟，支持离场恢复</p>
+            </div>
+            <div class="formal-rule-item">
+              <span class="formal-rule__kicker mono">03 · 考后复盘</span>
+              <p>面试结束后可在报告中查看五维评分与答题节奏</p>
+            </div>
           </div>
-          <p class="formal-mic-check__desc">
-            <template v-if="micTestError">{{ micTestError }}</template>
-            <template v-else-if="micTesting && micChecked">已检测到清晰人声输入，可直接停止试音并开始模拟。</template>
-            <template v-else-if="micTesting">请自然说一句话，确认下方音量条随声音跳动。</template>
-            <template v-else-if="micChecked">已完成试音，开考时将直接使用当前设备录音。</template>
-            <template v-else>建议先点击试音确认麦克风未静音，避免提交空音频。</template>
+
+          <div v-if="!options && busyAction === 'load'" class="formal-settings__skeleton" role="status" aria-live="polite">
+            <p class="formal-status is-info formal-settings__loading">正在加载目标岗位与已确认简历…</p>
+            <ElSkeleton :rows="2" animated />
+          </div>
+
+          <div
+            v-if="options && (!options.asrReady || !options.modelReady)"
+            class="formal-readiness"
+            role="alert"
+          >
+            <p class="formal-readiness__title">外部服务尚未就绪，暂无法开始正式模拟</p>
+            <ul class="formal-readiness__list">
+              <li v-if="!options.asrReady">语音转写服务尚未配置</li>
+              <li v-if="!options.modelReady">项目提问服务尚未配置</li>
+            </ul>
+            <p class="formal-readiness__hint">请稍后再试，或联系管理员配置完成后点击“刷新选项”。</p>
+          </div>
+
+          <div v-if="options || busyAction !== 'load'" class="formal-choices">
+            <div class="formal-field">
+              <label for="formal-role-select">目标岗位</label>
+              <ElSelect id="formal-role-select" v-model="roleId" aria-label="目标岗位" placeholder="选择目标岗位" :disabled="busy">
+                <ElOption v-for="role in options?.roles" :key="role.id" :label="role.name" :value="role.id" />
+              </ElSelect>
+            </div>
+            <div class="formal-field">
+              <label for="formal-resume-select">已确认简历</label>
+              <ElSelect id="formal-resume-select" v-model="resumeId" aria-label="已确认简历" placeholder="选择已确认简历" :disabled="busy">
+                <ElOption v-for="resume in options?.resumes" :key="resume.id" :label="resume.label" :value="resume.id" />
+              </ElSelect>
+            </div>
+          </div>
+
+          <p v-if="voiceStatus && !voiceStatus.ttsConfigured" class="formal-empty-hint">语音播报暂未配置，将显示文字问题。</p>
+          <div v-if="selectedRole?.skills?.length" class="formal-role-skills">
+            <span class="formal-role-skills__label">岗位考察重点</span>
+            <div class="tags">
+              <span v-for="skill in selectedRole.skills.slice(0, 6)" :key="skill" class="formal-skill-chip">{{ skill }}</span>
+            </div>
+          </div>
+          <p v-if="options && !options.roles.length" class="formal-empty-hint">
+            当前暂无开放的模拟岗位，可先前往 <RouterLink to="/demos">典型示范</RouterLink> 或 <RouterLink to="/training">模拟训练</RouterLink> 熟悉题型。
           </p>
-        </div>
-        <div class="formal-mic-check__controls">
-          <div class="formal-meter" role="meter" aria-label="麦克风输入音量" :aria-valuenow="audioLevel" aria-valuemin="0" aria-valuemax="100">
-            <span
-              v-for="threshold in meterBars"
-              :key="threshold"
-              class="formal-meter__bar"
-              :class="{ 'is-lit': (micTesting || recording) && audioLevel >= threshold }"
-            />
+          <p v-if="options && !options.resumes.length" class="formal-empty-hint">
+            请先在 <RouterLink to="/resumes">简历管理</RouterLink> 中确认包含项目经历的简历。
+          </p>
+
+          <div class="formal-mic-check" :class="{ 'is-active': micTesting, 'is-ready': micChecked }">
+            <div class="formal-mic-check__info">
+              <div class="formal-mic-check__head">
+                <span class="formal-mic-check__title">麦克风试音</span>
+                <span v-if="micChecked" class="status-pill good">收音正常</span>
+                <span v-else-if="micTesting" class="status-pill brand">监听中</span>
+                <span v-if="micDeviceLabel" class="formal-mic-check__device mono">{{ micDeviceLabel }}</span>
+              </div>
+              <p class="formal-mic-check__desc">
+                <template v-if="micTestError">{{ micTestError }}</template>
+                <template v-else-if="micTesting && micChecked">已检测到清晰人声输入，可直接停止试音并开始模拟。</template>
+                <template v-else-if="micTesting">请自然说一句话，确认下方音量条随声音跳动。</template>
+                <template v-else-if="micChecked">已完成试音，开考时将直接使用当前设备录音。</template>
+                <template v-else>建议先点击试音确认麦克风未静音，避免提交空音频。</template>
+              </p>
+            </div>
+            <div class="formal-mic-check__controls">
+              <div class="formal-meter" role="meter" aria-label="麦克风输入音量" :aria-valuenow="audioLevel" aria-valuemin="0" aria-valuemax="100">
+                <span
+                  v-for="threshold in meterBars"
+                  :key="threshold"
+                  class="formal-meter__bar"
+                  :class="{ 'is-lit': (micTesting || recording) && audioLevel >= threshold }"
+                />
+              </div>
+              <ElButton :disabled="busy" @click="toggleMicTest">
+                {{ micTesting ? '停止试音' : (micChecked ? '重新试音' : '测试麦克风') }}
+              </ElButton>
+            </div>
           </div>
-          <ElButton size="small" :disabled="busy" @click="toggleMicTest">
-            {{ micTesting ? '停止试音' : (micChecked ? '重新试音' : '测试麦克风') }}
-          </ElButton>
+
+          <div class="formal-actions formal-actions--between">
+            <div class="formal-actions__left">
+              <ElButton
+                type="primary"
+                :loading="busyAction === 'create'"
+                :disabled="(busy && busyAction !== 'create') || !roleId || !resumeId || !options?.asrReady || !options?.modelReady"
+                @click="create"
+              >
+                {{ micChecked ? '开始正式模拟' : '检查麦克风并开始' }}
+              </ElButton>
+              <ElButton v-if="showRefreshOptions" :loading="busyAction === 'load'" :disabled="busy" @click="loadOptions">刷新选项</ElButton>
+            </div>
+            <span v-if="options?.asrReady && options?.modelReady" class="formal-ready-note">
+              语音转写与 AI 提问服务均已就绪{{ voiceStatus?.ttsConfigured ? ' · 语音播报已配置' : '' }}
+            </span>
+          </div>
+        </section>
+
+        <div class="note-callout formal-note">
+          <span class="note-callout__badge">Note</span>
+          <span>开考后将进入专注模式，逐题限时语音作答并自动分析答题节奏；如意外离场，返回本页可尝试恢复会话。</span>
         </div>
-      </div>
+      </template>
 
-      <div class="formal-actions">
-        <ElButton
-          type="primary"
-          :loading="busyAction === 'create'"
-          :disabled="(busy && busyAction !== 'create') || !roleId || !resumeId || !options?.asrReady || !options?.modelReady"
-          @click="create"
-        >
-          {{ micChecked ? '开始正式模拟' : '检查麦克风并开始' }}
-        </ElButton>
-        <ElButton v-if="showRefreshOptions" :loading="busyAction === 'load'" :disabled="busy" @click="loadOptions">刷新选项</ElButton>
-      </div>
-    </section>
-
-    <section v-else-if="session.state === 'ENDED'" class="surface formal-result" aria-live="polite">
+      <section v-else-if="session.state === 'ENDED'" class="surface formal-result" aria-live="polite">
       <ElAlert v-if="error" class="formal-error" type="error" :title="error" closable show-icon @close="error = ''" />
       <span class="formal-result__badge" :class="endingBadges[session.endReason]?.tone">
         {{ endingBadges[session.endReason]?.label || '已结束' }}
@@ -934,5 +974,6 @@ onUnmounted(() => {
         </ElButton>
       </div>
     </section>
+    </div>
   </main>
 </template>

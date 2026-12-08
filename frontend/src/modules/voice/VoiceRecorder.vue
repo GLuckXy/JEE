@@ -19,6 +19,12 @@ let timer
 let startedAt
 let disposed = false
 const formats = ['audio/webm;codecs=opus', 'audio/ogg;codecs=opus', 'audio/mp4', 'audio/webm']
+const waveHeights = [10, 16, 22, 14, 28, 18, 24, 15, 10]
+
+const formattedClock = computed(() => {
+  const sec = Math.floor(Math.max(0, elapsed.value) / 1000)
+  return `${String(Math.floor(sec / 60)).padStart(2, '0')}:${String(sec % 60).padStart(2, '0')}`
+})
 
 function setPhase(value) {
   phase.value = value
@@ -141,26 +147,47 @@ defineExpose({ stop })
 <template>
   <div class="voice-recorder">
     <div class="voice-controls">
-      <ElButton v-if="phase === 'recording'" type="warning" @click="stop">结束录音</ElButton>
-      <ElButton v-else :disabled="disabled || phase !== 'idle'" @click="start">
-        {{ playback ? '重新录音' : '开始录音' }}
-      </ElButton>
-      <span aria-live="polite">
-        {{ { permission: '等待麦克风授权', recording: '录音中', stopping: '正在保留录音片段' }[phase] ||
-          (playback ? '录音可回放' : '尚未开始录音') }}
-        <template v-if="elapsed"> · {{ (elapsed / 1000).toFixed(1) }} 秒</template>
+      <button
+        type="button"
+        class="voice-mic-btn"
+        :class="{ 'is-recording': phase === 'recording' }"
+        :disabled="disabled || (phase !== 'idle' && phase !== 'recording')"
+        :aria-label="phase === 'recording' ? '结束录音' : (playback ? '重新录音' : '开始录音')"
+        @click="phase === 'recording' ? stop() : start()"
+      >
+        <svg width="20" height="20" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+          <rect x="7" y="2.5" width="6" height="9.5" rx="3" stroke="currentColor" stroke-width="1.6" />
+          <path d="M4.5 9.5C4.5 12.54 6.96 15 10 15C13.04 15 15.5 12.54 15.5 9.5M10 15V17.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" />
+        </svg>
+      </button>
+
+      <div class="voice-wave" :class="{ 'is-active': phase === 'recording' }" aria-hidden="true">
+        <span
+          v-for="(h, idx) in waveHeights"
+          :key="idx"
+          :style="{ height: h + 'px', animationDelay: idx * 70 + 'ms' }"
+        />
+      </div>
+
+      <span class="voice-status-text" aria-live="polite">
+        {{
+          { permission: '等待麦克风授权', recording: '录音中 · 点击圆钮结束', stopping: '正在保留录音片段' }[phase] ||
+            (playback ? '录音可回放' : '点击圆钮开始语音作答')
+        }}
       </span>
-      <ElButton v-if="playback && phase === 'idle'" text :disabled="disabled" @click="discard">移除录音</ElButton>
+
+      <ElButton v-if="playback && phase === 'idle'" text size="small" :disabled="disabled" @click="start">
+        重新录音
+      </ElButton>
+      <ElButton v-if="playback && phase === 'idle'" text type="danger" size="small" :disabled="disabled" @click="discard">
+        移除录音
+      </ElButton>
+
+      <strong class="voice-clock mono">{{ formattedClock }}</strong>
     </div>
+
     <p v-if="error" role="alert" class="voice-error">{{ error }}</p>
-    <audio v-if="localUrl" :src="localUrl" controls preload="metadata" aria-label="我的录音" />
+    <audio v-if="localUrl" :src="localUrl" controls preload="metadata" aria-label="我的录音" class="voice-audio" />
     <PrivateAudio v-else-if="src" :path="src" label="我的录音" />
   </div>
 </template>
-
-<style scoped>
-.voice-controls { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
-.voice-controls > span { color: var(--muted); font-size: var(--fs-small); font-variant-numeric: tabular-nums; }
-.voice-error { color: var(--danger); }
-audio { display: block; margin-top: 12px; max-width: 100%; }
-</style>

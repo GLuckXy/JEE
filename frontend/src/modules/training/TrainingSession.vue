@@ -53,10 +53,13 @@ function draftInput() {
 function accept(result, hydrate = true) {
   if (session.value) {
     const known = new Map(session.value.answers.map((item) => [item.id, item]))
-    result = { ...result, answers: result.answers.map((item) => {
-      const previous = known.get(item.id)
-      return previous?.evaluationState === 'READY' ? previous : item
-    }) }
+    result = {
+      ...result,
+      answers: result.answers.map((item) => {
+        const previous = known.get(item.id)
+        return previous?.evaluationState === 'READY' ? previous : item
+      }),
+    }
   }
   session.value = result
   sampledAt = performance.now()
@@ -141,7 +144,9 @@ function pause() {
       error.value = '录音上传失败。' + message(e)
     }
     accept(await api.action(id, 'pause', draftInput()))
-    status.value = failed ? '文字和进度已保存。当前页面仍保留本段录音，可继续训练后重试上传。' : '已保存进度和草稿，可以刷新后继续。'
+    status.value = failed
+      ? '文字和进度已保存。当前页面仍保留本段录音，可继续训练后重试上传。'
+      : '已保存进度和草稿，可以刷新后继续。'
   })
 }
 
@@ -198,8 +203,12 @@ function speak() {
 function replaceAnswer(answer) {
   if (!alive || !session.value) return
   const items = session.value.answers
-  session.value = { ...session.value, answers: items.some((a) => a.id === answer.id)
-    ? items.map((a) => a.id === answer.id ? answer : a) : [...items, answer] }
+  session.value = {
+    ...session.value,
+    answers: items.some((a) => a.id === answer.id)
+      ? items.map((a) => (a.id === answer.id ? answer : a))
+      : [...items, answer],
+  }
 }
 
 async function evaluate(answerId) {
@@ -287,27 +296,22 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <main :id="special ? 'practice' : 'interview'" class="page-shell training-app page">
-    <header class="page-heading training-heading"><div class="eyebrow">训练</div><h1>{{special ? '专项作答' : '普通作答'}}</h1></header>
-    <div v-if="error" class="request-error">
-      <ElAlert :title="error" type="error" :closable="false" show-icon />
-      <ElButton v-if="!session" @click="refresh">重新加载</ElButton>
-      <ElButton v-else-if="!recording && !busy" text @click="refresh">从服务器重新读取进度</ElButton>
-    </div>
-    <p v-if="!session && !error">正在读取训练进度…</p>
-    <template v-if="session">
-      <section id="interviewLive" class="panel surface">
-        <div class="row-heading">
-          <div class="tags">
-            <span class="tag num">第 {{ session.position + 1 }} / {{ session.total }} 题</span>
-            <span class="tag num">有效作答 {{ duration(clock) }}</span>
-            <span class="tag" :class="{ green: session.state === 'ENDED', orange: active }">{{ stateLabel(session.state) }}</span>
+  <main :id="special ? 'practice' : 'interview'" class="page-shell training-app">
+    <header class="page-head">
+      <div class="page-head__inner">
+        <div class="page-head__row">
+          <div class="page-head__main">
+            <div class="page-head__title">
+              <h1>{{ special ? '专项作答' : '普通作答' }}</h1>
+            </div>
+            <p class="page-head__sub num">
+              {{ special ? '专项训练' : '普通训练' }}<template v-if="session"> · 第 {{ session.roundNumber }} 轮</template>
+            </p>
           </div>
-          <div class="session-tools">
-            <span class="muted num">{{ special ? '专项训练' : '普通训练' }} · 第 {{ session.roundNumber }} 轮</span>
+          <div v-if="session" class="page-head__actions">
             <RouterLink class="session-tools__link" :to="special ? '/practice' : '/training'">返回选题</RouterLink>
             <ElDropdown v-if="session.state !== 'ENDED'" trigger="click" placement="bottom-end" :disabled="!!busy">
-              <ElButton text :disabled="!!busy">更多操作</ElButton>
+              <ElButton :disabled="!!busy">更多操作</ElButton>
               <template #dropdown>
                 <ElDropdownMenu>
                   <ElDropdownItem v-if="active" :disabled="!!busy || recordPhase === 'permission'" @click="pause">
@@ -319,69 +323,183 @@ onBeforeUnmount(() => {
             </ElDropdown>
           </div>
         </div>
-        <ElProgress :percentage="Math.round(tally / session.total * 100)" :format="() => tally + ' / ' + session.total" />
-        <div class="bubble ai">
-          <small>{{ session.question.topic }} · {{ session.question.type }}</small>
-          <h2>{{ session.question.title }}</h2>
-          <p>{{ session.question.prompt }}</p>
-        </div>
-        <div v-if="services?.ttsConfigured" class="actions">
-          <ElButton :disabled="!!busy || recording" @click="speak">播报题目</ElButton>
-          <audio v-if="readUrl" controls :src="readUrl" aria-label="题目播报" />
-        </div>
-        <p v-else class="muted">{{ services ? '语音播报未配置' : '语音播报状态暂不可用' }}</p>
+      </div>
+    </header>
 
-        <template v-if="answering && session.state !== 'ENDED'">
-          <div class="voice-panel">
-            <h3>语音作答</h3>
-            <VoiceRecorder ref="voice" :src="audioId ? audioPath(audioId) : undefined"
-              :disabled="!active || !!busy" @recorded="onRecorded" @clear="clearAudio" @state="recordPhase = $event" />
-            <div class="actions">
-              <ElButton v-if="pendingAudio && !services?.asrConfigured" :disabled="!active || !!busy || recording"
-                @click="saveAudio">上传录音</ElButton>
-              <ElButton v-if="services?.asrConfigured" :disabled="!active || !!busy || recording || (!pendingAudio && !audioId)"
-                @click="transcribe">识别 / 重试识别</ElButton>
+    <div class="page-body">
+      <div v-if="error" class="request-error">
+        <ElAlert :title="error" type="error" :closable="false" show-icon />
+        <ElButton v-if="!session" @click="refresh">重新加载</ElButton>
+        <ElButton v-else-if="!recording && !busy" text @click="refresh">从服务器重新读取进度</ElButton>
+      </div>
+
+      <p v-if="!session && !error" class="muted">正在读取训练进度…</p>
+
+      <template v-if="session">
+        <section id="interviewLive" class="surface train-session-card">
+          <div class="session-top-row">
+            <div class="tags">
+              <span class="tag no-dot mono">第 {{ session.position + 1 }} / {{ session.total }} 题</span>
+              <span class="tag no-dot mono">有效作答 {{ duration(clock) }}</span>
+              <span
+                class="status-pill"
+                :class="session.state === 'ENDED' ? 'good' : active ? 'brand' : 'neutral'"
+              >
+                {{ stateLabel(session.state) }}
+              </span>
             </div>
-            <p v-if="!services?.asrConfigured" class="muted">
-              {{ services ? '语音识别未配置' : '语音识别状态暂不可用' }}。可回放后手动填写回答，提交时关联原始录音。
-            </p>
-            <p v-else-if="busy === '识别中'" class="muted">正在转写录音。长录音可能需要等待接近录音时长。</p>
+            <span class="mono fine-print">
+              {{ special ? '专项训练' : '普通训练' }} · 第 {{ session.roundNumber }} 轮
+            </span>
           </div>
-          <div class="field">
-            <label for="answer-text">文字作答 / 确认语音转写</label>
-            <ElInput id="answer-text" v-model="draft" type="textarea" :rows="4" :maxlength="8000" show-word-limit
-              placeholder="先说核心结论，再补充依据、边界条件和异常处理" :disabled="!active || !!busy" @input="scheduleSave" />
+
+          <div class="session-progress-wrap">
+            <ElProgress :percentage="Math.round((tally / session.total) * 100)" :show-text="false" />
+            <span class="mono fine-print session-progress-note">已完成 {{ tally }} / {{ session.total }}</span>
           </div>
-        </template>
 
-        <div class="actions">
-          <ElButton v-if="active && answering" type="primary" :disabled="!!busy || recording || !draft.trim()" @click="submit">
-            提交本题回答
-          </ElButton>
-          <ElButton v-if="active && !answering" :type="last ? 'primary' : undefined" :disabled="!!busy" @click="transition('redraft')">重答本题</ElButton>
-          <ElButton v-if="active && !answering && !last" type="primary" :disabled="!!busy" @click="transition('next')">下一题</ElButton>
-          <ElButton v-if="session.state === 'PAUSED'" type="primary" :disabled="!!busy" @click="transition('resume')">继续训练</ElButton>
-          <ElButton v-if="session.state === 'ENDED'" :tag="RouterLink" type="primary" :to="'/reports/' + id">
-            查看本场报告
-          </ElButton>
-        </div>
-        <p v-if="busy || status" role="status">{{ busy || status }}</p>
-        <p v-if="draftError && active && answering" class="notice" role="alert">{{ draftError }}</p>
-        <p class="muted num">暂停 {{ duration(session.pausedMs) }} · 识别等待 {{ duration(session.asrMs) }} · 评价等待 {{ duration(session.evaluationMs) }}</p>
-      </section>
+          <div class="train-question-box">
+            <small class="train-question-box__kicker">{{ session.question.topic }} · {{ session.question.type }}</small>
+            <h2>{{ session.question.title }}</h2>
+            <p>{{ session.question.prompt }}</p>
+          </div>
 
-      <section v-if="comparison" class="panel surface">
-        <h2>前后回答对比</h2>
-        <div class="grid two">
-          <div class="bubble ai"><small>来源回答 · {{ session.sourceAnswer.questionTitle }}</small>{{ session.sourceAnswer.text }}</div>
-          <div class="bubble me"><small>复练回答 · {{ comparison.questionTitle }}</small>{{ comparison.text }}</div>
-        </div>
-      </section>
-      <section v-if="records.length" class="panel surface">
-        <h2>逐题反馈与作答记录</h2>
-        <AnswerFeedback v-for="answer in records" :key="answer.id" :answer="answer" :evaluating="evaluating[answer.id]"
-          @evaluate="evaluate" />
-      </section>
-    </template>
+          <div class="tts-strip">
+            <template v-if="services?.ttsConfigured">
+              <ElButton :disabled="!!busy || recording" @click="speak">播报题目</ElButton>
+              <span class="fine-print">语音播报已配置</span>
+              <audio v-if="readUrl" controls :src="readUrl" aria-label="题目播报" />
+            </template>
+            <span v-else class="fine-print">{{ services ? '语音播报未配置' : '语音播报状态暂不可用' }}</span>
+          </div>
+
+          <template v-if="answering && session.state !== 'ENDED'">
+            <div class="voice-panel">
+              <h3>语音作答</h3>
+              <VoiceRecorder
+                ref="voice"
+                :src="audioId ? audioPath(audioId) : undefined"
+                :disabled="!active || !!busy"
+                @recorded="onRecorded"
+                @clear="clearAudio"
+                @state="recordPhase = $event"
+              />
+              <p v-if="!services?.asrConfigured" class="fine-print voice-panel__hint">
+                {{ services ? '语音识别未配置' : '语音识别状态暂不可用' }}。可回放后手动填写回答，提交时关联原始录音。
+              </p>
+              <p v-else-if="busy === '识别中'" class="fine-print voice-panel__hint">
+                正在转写录音。长录音可能需要等待接近录音时长。
+              </p>
+            </div>
+
+            <div class="field answer-field">
+              <label for="answer-text">文字作答 / 确认语音转写</label>
+              <ElInput
+                id="answer-text"
+                v-model="draft"
+                type="textarea"
+                :rows="4"
+                :maxlength="8000"
+                show-word-limit
+                placeholder="先说核心结论，再补充依据、边界条件和异常处理"
+                :disabled="!active || !!busy"
+                @input="scheduleSave"
+              />
+            </div>
+          </template>
+
+          <div class="session-footer-row">
+            <div class="actions">
+              <ElButton
+                v-if="active && answering"
+                type="primary"
+                :disabled="!!busy || recording || !draft.trim()"
+                @click="submit"
+              >
+                提交本题回答
+              </ElButton>
+              <ElButton
+                v-if="answering && session.state !== 'ENDED' && pendingAudio && !services?.asrConfigured"
+                :disabled="!active || !!busy || recording"
+                @click="saveAudio"
+              >
+                上传录音
+              </ElButton>
+              <ElButton
+                v-if="answering && session.state !== 'ENDED' && services?.asrConfigured"
+                :disabled="!active || !!busy || recording || (!pendingAudio && !audioId)"
+                @click="transcribe"
+              >
+                识别 / 重试识别
+              </ElButton>
+              <ElButton
+                v-if="active && !answering"
+                :type="last ? 'primary' : undefined"
+                :disabled="!!busy"
+                @click="transition('redraft')"
+              >
+                重答本题
+              </ElButton>
+              <ElButton
+                v-if="active && !answering && !last"
+                type="primary"
+                :disabled="!!busy"
+                @click="transition('next')"
+              >
+                下一题
+              </ElButton>
+              <ElButton
+                v-if="session.state === 'PAUSED'"
+                type="primary"
+                :disabled="!!busy"
+                @click="transition('resume')"
+              >
+                继续训练
+              </ElButton>
+              <ElButton
+                v-if="session.state === 'ENDED'"
+                :tag="RouterLink"
+                type="primary"
+                :to="'/reports/' + id"
+              >
+                查看本场报告
+              </ElButton>
+            </div>
+
+            <span class="mono fine-print">
+              暂停 {{ duration(session.pausedMs) }} · 识别等待 {{ duration(session.asrMs) }} · 评价等待 {{ duration(session.evaluationMs) }}
+            </span>
+          </div>
+
+          <p v-if="busy || status" class="session-status-line" role="status">{{ busy || status }}</p>
+          <p v-if="draftError && active && answering" class="notice" role="alert">{{ draftError }}</p>
+        </section>
+
+        <section v-if="comparison" class="surface">
+          <h2>前后回答对比</h2>
+          <div class="comparison-grid">
+            <div class="surface-sunken">
+              <small class="mono fine-print">来源回答 · {{ session.sourceAnswer.questionTitle }}</small>
+              <p>{{ session.sourceAnswer.text }}</p>
+            </div>
+            <div class="surface-sunken is-brand-tint">
+              <small class="mono fine-print">复练回答 · {{ comparison.questionTitle }}</small>
+              <p>{{ comparison.text }}</p>
+            </div>
+          </div>
+        </section>
+
+        <section v-if="records.length" class="surface session-feedback-panel">
+          <h2>逐题反馈与作答记录</h2>
+          <AnswerFeedback
+            v-for="answer in records"
+            :key="answer.id"
+            :answer="answer"
+            :evaluating="evaluating[answer.id]"
+            @evaluate="evaluate"
+          />
+        </section>
+      </template>
+    </div>
   </main>
 </template>

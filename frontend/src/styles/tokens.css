@@ -1,55 +1,147 @@
+/* ==========================================================================
+   tokens.css · 面序重构设计系统令牌（钴蓝体系 · 15 级语义字阶 · 统一缓出动效）
+   对应 Ardot 设计稿：https://ardot.tencent.com/file/755440089446188 (IWR/* & IW/*)
+   ========================================================================== */
+
+@font-face {
+  font-family: "Geist";
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: swap;
+  src: url("/fonts/geist-latin-ext.woff2") format("woff2");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
+@font-face {
+  font-family: "Geist";
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: swap;
+  src: url("/fonts/geist-latin.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: "Geist Mono";
+  font-style: normal;
+  font-weight: 400 600;
+  font-display: swap;
+  src: url("/fonts/geist-mono-latin-ext.woff2") format("woff2");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
+@font-face {
+  font-family: "Geist Mono";
+  font-style: normal;
+  font-weight: 400 600;
+  font-display: swap;
+  src: url("/fonts/geist-mono-latin.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
 :root {
-  /* 画布与表面 */
-  --canvas: #f6f7f4;
-  --surface: #ffffff;
-  --surface-sunken: #f1f3ef;
-  --surface-glass: rgba(246, 247, 244, 0.82);
+  /* 1. 品牌色阶 (IWR/Fill/brand*) */
+  --brand: #2156F5;
+  --brand-hover: #1A48D8;
+  --brand-press: #153BB8;
+  --brand-text: #1D4ED8;
+  --brand-soft: #EEF2FE;
+  --brand-soft-strong: #DCE6FD;
+  --sky: #6EA8FF;
+  --navy: #0A1633;
 
-  /* 文字 */
-  --ink: #14201b;
-  --ink-2: #3d4a43;
-  --muted: #5f6c65; /* 白底 5.5:1，画布 5.1:1 */
-  --subtle: #9aa59f; /* 只用于图标和装饰 */
+  /* 2. 画布与表面 (IWR/Fill/surface* & bg-soft) */
+  --canvas: #F5F7FB;
+  --bg-soft: #F5F7FB;
+  --surface: #FFFFFF;
+  --surface-2: #F1F4FA;
+  --surface-3: #E8EEFB;
+  --surface-sunken: var(--surface-2);
+  --surface-glass: rgba(255, 255, 255, 0.86);
 
-  /* 品牌绿 */
-  --green: #064e43; /* 白底 9.6:1 */
-  --green-hover: #0a5f52;
-  --green-press: #043a32;
-  --green-50: #eef5f1;
-  --green-100: #dcebe3;
+  /* 3. 文字色阶 (IWR/Fill/ink*) */
+  --ink: #0B1633;
+  --ink-2: #33415F;
+  --ink-3: #5A6782;
+  --ink-4: #98A2B8;
+  --muted: var(--ink-3);
+  --subtle: var(--ink-4);
 
-  /* 琥珀 */
-  --amber-fill: #f5c000;
-  --amber-text: #8a6400; /* 白底 5.4:1 */
-  --amber-text-strong: #755400; /* 琥珀浅底 #fdf6dc 上 6.4:1 */
-  --amber-50: #fdf6dc;
+  /* 4. 描边与分隔线 (IWR/Fill/line*) */
+  --line: #EAECF2;
+  --line-strong: #D2D6E0;
+  --hairline: var(--line);
+  --hairline-strong: var(--line-strong);
 
-  /* 技术阶段青灰（与品牌深绿邻近） */
-  --teal-text: #0f4c5c; /* 浅青底 #eaf3f5 上 8.4:1 */
-  --teal-50: #eaf3f5;
-  --teal-100: #d2e6eb;
+  /* 5. 语义色阶 (IWR/Fill/good, warn, bad, cyan) */
+  --good: #047857;
+  --good-soft: #E8F3F0;
+  --good-border: rgba(4, 120, 87, 0.24);
 
-  /* 状态 */
-  --danger: #b42318; /* 白底 6.6:1 */
-  --danger-50: #fef3f2;
-  --recording: #d92d20;
+  --warn: #A24A14;
+  --warn-soft: #F7EFE9;
+  --warn-border: rgba(162, 74, 20, 0.24);
 
-  /* 线与阴影 */
-  --hairline: rgba(20, 32, 27, 0.08);
-  --hairline-strong: rgba(20, 32, 27, 0.16);
-  --shadow-card: 0 0 0 1px var(--hairline), 0 1px 2px rgba(20,32,27,.04), 0 4px 16px -4px rgba(20,32,27,.06);
-  --shadow-raised: 0 0 0 1px var(--hairline), 0 2px 4px rgba(20,32,27,.04), 0 12px 32px -8px rgba(6,78,67,.14);
-  --shadow-pop: 0 0 0 1px var(--hairline), 0 16px 48px -12px rgba(20,32,27,.20);
-  --focus-ring: 0 0 0 3px rgba(6, 78, 67, 0.28);
+  --bad: #C0321F;
+  --bad-soft: #FAEFED;
+  --bad-border: rgba(192, 50, 31, 0.24);
+  --recording: #C0321F;
 
-  /* 圆角 */
+  --cyan: #0E7490;
+  --cyan-soft: #ECF4F6;
+  --cyan-border: rgba(14, 116, 144, 0.22);
+
+  /* 6. 可视化与练习热力色阶 (IW/Heat/* & IW/Viz/*) */
+  --heat-0: #E8EDF6;
+  --heat-1: #8FADF9;
+  --heat-2: #5B87F5;
+  --heat-3: #2F5FE0;
+  --heat-4: #1A3A9C;
+  --viz-accent: #2156F5;
+  --viz-muted: #B6C2DC;
+  --viz-grid: #E8EEFB;
+  --viz-axis: #C6D0E6;
+
+  /* 7. 旧语义别名映射（确保组件局部样式零残留旧森林绿） */
+  --green: var(--brand);
+  --green-hover: var(--brand-hover);
+  --green-press: var(--brand-press);
+  --green-50: var(--brand-soft);
+  --green-100: var(--brand-soft-strong);
+  --amber-fill: var(--warn);
+  --amber-text: var(--warn);
+  --amber-text-strong: var(--warn);
+  --amber-50: var(--warn-soft);
+  --teal-text: var(--cyan);
+  --teal-50: var(--cyan-soft);
+  --teal-100: #D5E9EE;
+  --danger: var(--bad);
+  --danger-50: var(--bad-soft);
+
+  /* 8. 投影与焦点环 (IWR/Effect/card, raised, brand-glow) */
+  --shadow-card: 0 1px 2px rgba(18, 38, 90, 0.06), 0 4px 16px -4px rgba(18, 38, 90, 0.05);
+  --shadow-raised: 0 2px 4px rgba(18, 38, 90, 0.08), 0 12px 32px -8px rgba(18, 38, 90, 0.12);
+  --shadow-pop: 0 4px 12px rgba(18, 38, 90, 0.08), 0 20px 48px -12px rgba(18, 38, 90, 0.18);
+  --shadow-brand: 0 8px 16px -4px rgba(33, 86, 245, 0.24);
+  --shadow-input-hover: 0 0 0 1px var(--ink-4) inset;
+  --focus-ring: 0 0 0 3px rgba(33, 86, 245, 0.22);
+  --overlay: rgba(11, 22, 51, 0.28);
+  --skeleton-glint: #F8FAFE;
+
+  /* 9. 圆角与布局尺寸 (IW Refactor Size) */
+  --r-control: 8px;
   --r-sm: 8px;
   --r-md: 10px;
-  --r-lg: 16px;
-  --r-xl: 20px;
+  --r-card: 12px;
+  --r-lg: 12px;
+  --r-xl: 16px;
   --r-full: 999px;
 
-  /* 间距 */
+  --sidebar-width: 244px;
+  --container-max: 1200px;
+  --demo-drawer-width: min(680px, 100vw);
+
+  /* 10. 间距阶梯 (IW Refactor Size) */
   --s-1: 4px;
   --s-2: 8px;
   --s-3: 12px;
@@ -58,103 +150,125 @@
   --s-6: 24px;
   --s-8: 32px;
   --s-10: 40px;
+  --s-12: 48px;
   --s-14: 56px;
+  --s-16: 64px;
   --s-18: 72px;
 
-  /* 动效 */
-  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  /* 11. 字体栈与 15 级收敛语义字号 (IW Refactor Type & IWR/Type/*) */
+  --font-sans: "Geist", "Noto Sans SC", "PingFang SC", "Hiragino Sans GB",
+               "Microsoft YaHei UI", "Microsoft YaHei", system-ui, -apple-system, sans-serif;
+  --font-mono: "Geist Mono", ui-monospace, "SFMono-Regular", Menlo, Monaco, Consolas,
+               "Noto Sans SC", monospace;
+
+  --fs-plan-figure: 88px;
+  --fs-display: 72px;
+  --lh-display: 76px;
+  --fs-stat: 56px;
+  --lh-stat: 60px;
+  --fs-step-no: 44px;
+  --lh-step-no: 48px;
+  --fs-page-title: 40px;
+  --lh-page-title: 46px;
+  --fs-h1: 32px;
+  --lh-h1: 38px;
+  --fs-limit: 32px;
+  --fs-h2: 24px;
+  --lh-h2: 32px;
+  --fs-h3: 18px;
+  --lh-h3: 26px;
+  --fs-lead: 17px;
+  --lh-lead: 28px;
+  --fs-h4: 15px;
+  --lh-h4: 22px;
+  --fs-body: 15px;
+  --lh-body: 24px;
+  --fs-md: 14px;
+  --lh-md: 22px;
+  --fs-ui: 13.5px;
+  --lh-ui: 20px;
+  --fs-mono-num: 13px;
+  --lh-mono-num: 20px;
+  --fs-small: 13.5px;
+  --lh-small: 20px;
+  --fs-label: 12.5px;
+  --lh-label: 18px;
+  --fs-caption: 12px;
+  --lh-caption: 18px;
+  --fs-micro: 11px;
+  --lh-micro: 16px;
+
+  /* 12. 动效令牌 (IW Motion) */
+  --ease-out: cubic-bezier(0.2, 0.7, 0.2, 1);
   --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
   --dur-fast: 120ms;
-  --dur: 200ms;
-  --dur-slow: 360ms;
-
-  /* 字体 */
-  --font-sans: "Segoe UI Variable Text", "Segoe UI", -apple-system, BlinkMacSystemFont,
-               "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei UI", "Microsoft YaHei",
-               system-ui, sans-serif;
-  --fs-display: 36px;
-  --lh-display: 1.3;
-  --fs-h1: 28px;
-  --lh-h1: 1.35;
-  --fs-h2: 20px;
-  --lh-h2: 1.45;
-  --fs-h3: 16px;
-  --lh-h3: 1.5;
-  --fs-body: 15px;
-  --lh-body: 1.75;
-  --fs-ui: 14px;
-  --lh-ui: 1.5;
-  --fs-small: 13px;
-  --lh-small: 1.6;
-  --fs-caption: 12px;
-  --lh-caption: 1.5;
-
-  /* 组件补充值 */
-  --shadow-input-hover: 0 0 0 1px rgba(20,32,27,.28) inset;
-  --overlay: rgba(20,32,27,.32);
-  --skeleton-glint: #fafbf9;
+  --dur: 160ms;
+  --dur-card: 250ms;
+  --dur-slow: 350ms;
+  --stagger-row: 60ms;
 }
 
+/* Element Plus 全局令牌桥接 */
 :root {
-  --el-color-primary: var(--green);
-  --el-color-primary-light-3: var(--green-hover);
-  --el-color-primary-light-5: color-mix(in srgb, var(--green) 50%, var(--surface));
-  --el-color-primary-light-7: color-mix(in srgb, var(--green) 30%, var(--surface));
-  --el-color-primary-light-8: var(--green-100);
-  --el-color-primary-light-9: var(--green-50);
-  --el-color-primary-dark-2: var(--green-press);
+  --el-color-primary: var(--brand);
+  --el-color-primary-light-3: var(--brand-hover);
+  --el-color-primary-light-5: color-mix(in srgb, var(--brand) 50%, var(--surface));
+  --el-color-primary-light-7: color-mix(in srgb, var(--brand) 28%, var(--surface));
+  --el-color-primary-light-8: var(--brand-soft-strong);
+  --el-color-primary-light-9: var(--brand-soft);
+  --el-color-primary-dark-2: var(--brand-press);
 
-  --el-color-success: var(--green);
-  --el-color-success-light-3: var(--green-hover);
-  --el-color-success-light-5: var(--el-color-primary-light-5);
-  --el-color-success-light-7: var(--el-color-primary-light-7);
-  --el-color-success-light-8: var(--green-100);
-  --el-color-success-light-9: var(--green-50);
-  --el-color-success-dark-2: var(--green-press);
+  --el-color-success: var(--good);
+  --el-color-success-light-3: color-mix(in srgb, var(--good) 85%, var(--surface));
+  --el-color-success-light-5: color-mix(in srgb, var(--good) 50%, var(--surface));
+  --el-color-success-light-7: color-mix(in srgb, var(--good) 28%, var(--surface));
+  --el-color-success-light-8: color-mix(in srgb, var(--good) 16%, var(--surface));
+  --el-color-success-light-9: var(--good-soft);
+  --el-color-success-dark-2: color-mix(in srgb, var(--good) 85%, var(--ink));
 
-  --el-color-warning: var(--amber-text);
-  --el-color-warning-light-3: color-mix(in srgb, var(--amber-text) 90%, var(--surface));
-  --el-color-warning-light-5: color-mix(in srgb, var(--amber-text) 50%, var(--surface));
-  --el-color-warning-light-7: color-mix(in srgb, var(--amber-text) 30%, var(--surface));
-  --el-color-warning-light-8: color-mix(in srgb, var(--amber-text) 16%, var(--surface));
-  --el-color-warning-light-9: var(--amber-50);
-  --el-color-warning-dark-2: color-mix(in srgb, var(--amber-text) 85%, var(--ink));
+  --el-color-warning: var(--warn);
+  --el-color-warning-light-3: color-mix(in srgb, var(--warn) 88%, var(--surface));
+  --el-color-warning-light-5: color-mix(in srgb, var(--warn) 50%, var(--surface));
+  --el-color-warning-light-7: color-mix(in srgb, var(--warn) 28%, var(--surface));
+  --el-color-warning-light-8: color-mix(in srgb, var(--warn) 16%, var(--surface));
+  --el-color-warning-light-9: var(--warn-soft);
+  --el-color-warning-dark-2: color-mix(in srgb, var(--warn) 85%, var(--ink));
 
-  --el-color-danger: var(--danger);
-  --el-color-danger-light-3: color-mix(in srgb, var(--danger) 90%, var(--surface));
-  --el-color-danger-light-5: color-mix(in srgb, var(--danger) 50%, var(--surface));
-  --el-color-danger-light-7: color-mix(in srgb, var(--danger) 30%, var(--surface));
-  --el-color-danger-light-8: color-mix(in srgb, var(--danger) 16%, var(--surface));
-  --el-color-danger-light-9: var(--danger-50);
-  --el-color-danger-dark-2: color-mix(in srgb, var(--danger) 85%, var(--ink));
-  --el-color-error: var(--danger);
+  --el-color-danger: var(--bad);
+  --el-color-danger-light-3: color-mix(in srgb, var(--bad) 88%, var(--surface));
+  --el-color-danger-light-5: color-mix(in srgb, var(--bad) 50%, var(--surface));
+  --el-color-danger-light-7: color-mix(in srgb, var(--bad) 28%, var(--surface));
+  --el-color-danger-light-8: color-mix(in srgb, var(--bad) 16%, var(--surface));
+  --el-color-danger-light-9: var(--bad-soft);
+  --el-color-danger-dark-2: color-mix(in srgb, var(--bad) 85%, var(--ink));
+  --el-color-error: var(--bad);
   --el-color-error-light-8: var(--el-color-danger-light-8);
-  --el-color-error-light-9: var(--danger-50);
+  --el-color-error-light-9: var(--bad-soft);
 
-  --el-color-info: var(--muted);
-  --el-color-info-light-8: var(--hairline);
-  --el-color-info-light-9: var(--surface-sunken);
+  --el-color-info: var(--ink-3);
+  --el-color-info-light-8: var(--line);
+  --el-color-info-light-9: var(--surface-2);
   --el-color-white: var(--surface);
 
   --el-text-color-primary: var(--ink);
   --el-text-color-regular: var(--ink-2);
-  --el-text-color-secondary: var(--muted);
-  --el-text-color-placeholder: var(--muted);
-  --el-text-color-disabled: var(--muted);
-  --el-border-color: var(--hairline-strong);
-  --el-border-color-light: var(--hairline);
-  --el-border-color-lighter: var(--hairline);
-  --el-border-color-extra-light: var(--hairline);
-  --el-border-color-hover: var(--subtle);
-  --el-fill-color: var(--surface-sunken);
-  --el-fill-color-light: var(--surface-sunken);
-  --el-fill-color-lighter: var(--surface-sunken);
+  --el-text-color-secondary: var(--ink-3);
+  --el-text-color-placeholder: var(--ink-4);
+  --el-text-color-disabled: var(--ink-4);
+  --el-border-color: var(--line-strong);
+  --el-border-color-light: var(--line);
+  --el-border-color-lighter: var(--line);
+  --el-border-color-extra-light: var(--line);
+  --el-border-color-hover: var(--ink-4);
+  --el-fill-color: var(--surface-2);
+  --el-fill-color-light: var(--surface-2);
+  --el-fill-color-lighter: var(--bg-soft);
   --el-fill-color-blank: var(--surface);
   --el-bg-color: var(--surface);
   --el-bg-color-overlay: var(--surface);
   --el-bg-color-page: var(--canvas);
-  --el-border-radius-base: var(--r-md);
+  --el-border-radius-base: var(--r-control);
   --el-font-family: var(--font-sans);
-  --el-font-size-base: var(--fs-ui);
+  --el-font-size-base: var(--fs-md);
   --el-box-shadow-light: var(--shadow-pop);
 }
