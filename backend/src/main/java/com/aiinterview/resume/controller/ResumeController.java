@@ -5,6 +5,7 @@ import com.aiinterview.common.PageResult;
 import com.aiinterview.resume.dto.ResumeRequests;
 import com.aiinterview.resume.dto.ResumeViews;
 import com.aiinterview.resume.service.ResumeService;
+import com.aiinterview.resume.parser.ResumeParser;
 import jakarta.validation.Valid;
 import java.util.List;
 import org.springframework.http.MediaType;
@@ -19,6 +20,12 @@ public class ResumeController {
     public ApiResponse<ResumeViews.Detail> upload(@RequestPart("file") MultipartFile file) { return ApiResponse.ok(resumes.upload(file)); }
     @GetMapping("/api/resumes") public ApiResponse<PageResult<ResumeViews.Summary>> list(@RequestParam(defaultValue="1") int page,@RequestParam(defaultValue="20") int size) { return ApiResponse.ok(resumes.list(page,size)); }
     @GetMapping("/api/resumes/{id}") public ApiResponse<ResumeViews.Detail> detail(@PathVariable String id) { return ApiResponse.ok(resumes.detail(id)); }
+    /** 返回按指定行重新识别的简历候选。 */
+    @GetMapping("/api/resumes/{id}/project-preview")
+    public ApiResponse<ResumeParser.ParsedResume> previewProjects(@PathVariable String id,
+            @RequestParam int revision, @RequestParam int line) {
+        return ApiResponse.ok(resumes.previewProjects(id, revision, line));
+    }
     @DeleteMapping("/api/resumes/{id}") public ApiResponse<Void> delete(@PathVariable String id,@Valid @RequestBody ResumeRequests.Delete r) { resumes.delete(id,r); return ApiResponse.ok(null); }
     @PutMapping("/api/resumes/{id}/parsed-data") public ApiResponse<ResumeViews.Detail> draft(@PathVariable String id,@Valid @RequestBody ResumeRequests.Draft r) { return ApiResponse.ok(resumes.saveDraft(id,r)); }
     @PostMapping("/api/resumes/{id}/confirm") public ApiResponse<ResumeViews.Detail> confirm(@PathVariable String id,@Valid @RequestBody ResumeRequests.Confirm r) { return ApiResponse.ok(resumes.confirm(id,r)); }

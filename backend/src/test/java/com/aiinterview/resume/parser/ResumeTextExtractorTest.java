@@ -5,6 +5,17 @@ import org.junit.jupiter.api.Test;
 import static org.assertj.core.api.Assertions.*;
 
 class ResumeTextExtractorTest {
+    /** 验证同名短行按行号映射，保留原文并在下一章节停止。 */
+    @Test void previewMapsOnlySelectedHeading() {
+        String text = "作品集\r\n项目名称：忽略\r\n\r\n作品集\r\n项目名称：面序\r\n本人职责：开发\r\n教育背景\r\n测试大学 本科";
+        assertThat(ResumeTextExtractor.extract(text).extracted().projects()).isEmpty();
+        var result = ResumeTextExtractor.preview(text, 4);
+        assertThat(result.text()).isEqualTo(text);
+        assertThat(result.extracted().projects()).hasSize(1);
+        assertThat(result.extracted().projects().get(0).name()).isEqualTo("面序");
+        assertThat(result.extracted().education()).hasSize(1);
+    }
+
     @Test void extractsEducationInternshipsAndMultipleProjectsWithEvidence() {
         var parsed=ResumeTextExtractor.extract("""
                 一、教育背景

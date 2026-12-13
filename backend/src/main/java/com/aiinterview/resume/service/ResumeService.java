@@ -12,6 +12,7 @@ import com.aiinterview.resume.dto.ResumePayload;
 import com.aiinterview.resume.dto.ResumeRequests;
 import com.aiinterview.resume.dto.ResumeViews;
 import com.aiinterview.resume.parser.ResumeParser;
+import com.aiinterview.resume.parser.ResumeTextExtractor;
 import com.aiinterview.resume.persistence.Resume;
 import com.aiinterview.resume.persistence.ResumeMapper;
 import com.aiinterview.resume.persistence.ResumeProject;
@@ -84,6 +85,20 @@ public class ResumeService {
         return new ResumeViews.Detail(summary(r),json.tree(r.rawParseResult),json.read(r.draftPayload,ResumePayload.class),
                 v==null?null:json.read(v.confirmedPayload,ResumePayload.class),List.copyOf(actions));
     }
+    /** 从本人当前版本的原文预览章节映射，不写入解析结果或草稿。 */
+    public ResumeParser.ParsedResume previewProjects(String id, int revision, int line) {
+        Resume resume = owned(id, false);
+        checkRevision(resume, revision);
+        var raw = json.tree(resume.rawParseResult);
+        String text = raw == null ? "" : raw.path("text").asText("");
+        String[] lines = text.split("\\R");
+        if (!"SUCCESS".equals(resume.parseStatus) || line < 1 || line > lines.length
+                || lines[line - 1].isBlank() || lines[line - 1].strip().length() > 32) {
+            throw BusinessException.bad("INVALID_PROJECT_HEADING", "请选择原文中的有效短行");
+        }
+        return ResumeTextExtractor.preview(text, line);
+    }
+
     @Transactional
     public void delete(String id,ResumeRequests.Delete request) {
         Resume r=owned(id,true); checkRevision(r,request.expectedRevision());
