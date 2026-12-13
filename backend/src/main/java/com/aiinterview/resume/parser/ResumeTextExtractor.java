@@ -17,12 +17,23 @@ public final class ResumeTextExtractor {
     private final List<String> warnings=new ArrayList<>();
     private ResumeTextExtractor() {}
     public static ResumeParser.ParsedResume extract(String text) { return new ResumeTextExtractor().run(text); }
+    /** 按原文行号指定项目标题，保留原文及其他章节的识别规则。 */
+    public static ResumeParser.ParsedResume preview(String text, int line) {
+        var extractor = new ResumeTextExtractor();
+        extractor.projectLine = line;
+        return extractor.run(text);
+    }
+    private int projectLine;
+
+    /** 按章节提取候选，空行也计入用户看到的原文行号。 */
     private ResumeParser.ParsedResume run(String original) {
+        int number = 0;
         Map<String,List<String>> sections=new LinkedHashMap<>();String section="other";
         for(String raw:original.split("\\R")) {
+            number++;
             String line=Normalizer.normalize(raw,Normalizer.Form.NFKC).replace('\u00a0',' ').strip();
             if(line.isBlank())continue;
-            String heading=heading(line);
+            String heading = number == projectLine ? "projects" : heading(line);
             if(heading!=null){section=heading;sections.computeIfAbsent(section,k->new ArrayList<>());continue;}
             sections.computeIfAbsent(section,k->new ArrayList<>()).add(line);
         }

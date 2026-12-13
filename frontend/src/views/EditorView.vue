@@ -34,7 +34,35 @@ const mergeMode = ref<'fill' | 'replace'>('fill')
 const deleted = ref(false)
 
 const dirty = computed(() => !!payload.value && JSON.stringify(payload.value) !== baseline.value)
-const candidate = computed(() => detail.value?.rawParseResult?.extracted)
+const mapped = ref<Detail['rawParseResult']>(null)
+const selectedLine = ref<number>()
+const analysis = computed(() => mapped.value ?? detail.value?.rawParseResult)
+const candidate = computed(() => analysis.value?.extracted)
+const missingProjects = computed(() => detail.value?.summary.parseStatus === 'SUCCESS'
+  && detail.value.rawParseResult?.extracted.projects.length === 0)
+const headings = computed(() => {
+  if (!missingProjects.value) return []
+  // 与 Java 的换行规则一致，过滤前编号以区分重复标题。
+  return (detail.value?.rawParseResult?.text ?? '').split(/\r\n|[\n\r\v\f\u0085\u2028\u2029]/)
+    .map((text, index) => ({ line: index + 1, text: text.trim() }))
+    .filter(row => row.text && row.text.length <= 32)
+})
+
+/** 切换标题时清除旧预览，避免误用上一次的候选。 */
+async function mapHeading(line?: number) {
+  mapped.value = null
+  mergeMode.value = 'fill'
+  if (!line || !detail.value) return
+  busy.value = true
+  try {
+    mapped.value = await api.previewProjects(id, detail.value.summary.revision, line)
+  } catch (e) {
+    selectedLine.value = undefined
+    showError(e)
+  } finally {
+    busy.value = false
+  }
+}
 const mergePreview = computed(() =>
   payload.value && candidate.value
     ? mergeMode.value === 'replace'
@@ -167,7 +195,10 @@ function projectFilled(project: ProjectFields) {
   return Boolean(project.name.trim() && project.responsibility.trim())
 }
 
+/** 加载服务器草稿并清除上一版本的章节选择。 */
 function adopt(value: Detail) {
+  selectedLine.value = undefined
+  mapped.value = null
   detail.value = value
   payload.value = structuredClone(value.draft)
   baseline.value = JSON.stringify(payload.value)
@@ -485,6 +516,9 @@ onBeforeUnmount(() => {
               </el-tab-pane>
             </el-tabs>
 
+            <p v-if="missingProjects && headings.length" class="parse-warning">
+              未识别到项目，可在下方填表建议中指定项目章节。
+            </p>
             <div class="source-actions">
               <el-button
                 v-if="candidate"
@@ -776,7 +810,19 @@ onBeforeUnmount(() => {
       <el-drawer v-model="analysisOpen" title="解析候选与填表建议" size="min(820px, 100vw)">
         <template v-if="candidate">
           <p class="muted">先查看候选与原文。应用后只改变当前页面草稿，保存后才写入数据库。</p>
-          <p v-for="warning in detail.rawParseResult?.warnings || []" :key="warning" class="parse-warning">{{ warning }}</p>
+          <div v-if="missingProjects && headings.length">
+            <strong>手动指定项目章节</strong>
+            <p class="fine-print">选择项目列表上方的标题行，从下一行识别到下一个已知章节。清空选择可恢复原候选。</p>
+            <el-select v-model="selectedLine" clearable filterable :disabled="busy" aria-label="项目章节标题"
+              placeholder="搜索原文短行，选为项目章节" @change="mapHeading">
+              <el-option v-for="row in headings" :key="row.line" :value="row.line"
+                :label="`第 ${row.line} 行 · ${row.text}`" />
+            </el-select>
+            <p v-if="mapped" role="status">{{ candidate.projects.length
+              ? `已识别 ${candidate.projects.length} 个项目，请核对下方差异。`
+              : '仍未识别到项目，请换一个标题或手动添加。' }}</p>
+          </div>
+          <p v-for="warning in analysis?.warnings || []" :key="warning" class="parse-warning">{{ warning }}</p>
           <el-radio-group v-model="mergeMode" aria-label="填表方式">
             <el-radio-button value="fill">仅填入空白字段</el-radio-button>
             <el-radio-button value="replace">替换全部草稿</el-radio-button>
@@ -804,12 +850,12 @@ onBeforeUnmount(() => {
               <PayloadReadOnly :payload="candidate" />
             </el-collapse-item>
             <el-collapse-item title="字段来源原文（未修改解析候选的依据）" name="evidence">
-              <div v-for="(proof, index) in detail.rawParseResult?.evidence || []" :key="index" class="proof-item">
+              <div v-for="(proof, index) in analysis?.evidence || []" :key="index" class="proof-item">
                 <strong>{{ proof.field }}</strong>
                 <span>{{ proof.confidence === 'MATCHED' ? '标签/格式匹配，仍需核对' : '候选识别，建议核对' }}</span>
                 <p class="preserve">{{ proof.source }}</p>
               </div>
-              <p v-if="!detail.rawParseResult?.evidence?.length" class="muted">旧版解析未保存来源，请先保存草稿后重新解析。</p>
+              <p v-if="!analysis?.evidence?.length" class="muted">旧版解析未保存来源，请先保存草稿后重新解析。</p>
             </el-collapse-item>
           </el-collapse>
         </template>

@@ -28,6 +28,10 @@ export const api={
   logout:()=>request<void>('POST','/auth/logout'), me:()=>request<User>('GET','/users/me'),
   profile:(data:Pick<User,'nickname'|'email'|'phone'|'school'|'major'>)=>request<User>('PUT','/users/me',data),
   resumes:(page=1,size=8)=>request<Page<Summary>>('GET','/resumes',undefined,{page,size}),
+  /** 只发送行号与版本号，预览项目章节识别结果。 */
+  previewProjects(id:string, revision:number, line:number) {
+    return request<NonNullable<Detail['rawParseResult']>>('GET', `/resumes/${id}/project-preview?revision=${revision}&line=${line}`)
+  },
   detail:(id:string)=>request<Detail>('GET',`/resumes/${id}`),
   deleteResume:(id:string,expectedRevision:number)=>request<void>('DELETE',`/resumes/${id}`,{expectedRevision}),
   upload:async(file:File,onProgress:(value:number)=>void)=>{const form=new FormData();form.append('file',file);const response=await http.post('/resumes',form,{timeout:180000,onUploadProgress:e=>onProgress(e.total?Math.min(99,Math.round(e.loaded/e.total*100)):0)});return response.data.data as Detail},
