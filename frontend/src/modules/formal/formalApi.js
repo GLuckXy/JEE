@@ -6,15 +6,19 @@ export function createFormalApi() {
   const post = (path, data, timeout = 30000) => moduleRequest('POST', base + path, data, { timeout })
 
   return {
+    opening: (roleId, resumeId) => moduleRequest('GET', base + '/opening', undefined, { params: { roleId, resumeId } }),
     options: () => call('/options'),
     create: (roleId, resumeId, projectId) => post('', { roleId, resumeId, projectId }, 90000),
     get: (id) => call(`/${id}`),
     start: (id, turn) => post(`/${id}/turns/${turn}/start`),
     stop: (id, turn, finish) => post(`/${id}/turns/${turn}/stop?finish=${finish}`),
-    upload(id, turn, blob) {
+    upload(id, turn, blob, sent) {
       const form = new FormData()
       form.append('audio', blob, 'answer')
-      return post(`/${id}/turns/${turn}/audio`, form, 370000)
+      return moduleRequest('POST', base + `/${id}/turns/${turn}/audio`, form, {
+        timeout: 370000,
+        onUploadProgress: e => { if (e.total && e.loaded >= e.total) sent?.() },
+      })
     },
     retry: (id, turn) => post(`/${id}/turns/${turn}/retry`, undefined, 370000),
     skipFollowUp: (id, turn) => post(`/${id}/turns/${turn}/skip-follow-up`),

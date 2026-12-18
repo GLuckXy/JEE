@@ -10,6 +10,7 @@ export const api = {
   roles: () => get(training + '/roles'),
   questions: (roleId) => get(training + '/questions', { roleId }),
   specialties: (roleId) => get(training + '/specialties', { roleId }),
+  counts: (roleId) => get(training + '/counts', { roleId }),
   history: () => get(training + '/sessions'),
   create: (input) => post(training + '/sessions', input),
   progress: (id) => get(session(id)),

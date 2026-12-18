@@ -1,8 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
-import { moduleRequest } from '../api'
-import type { Page } from '../types'
+import { loadProgress } from '../progress'
 import SegmentedControl from '../components/SegmentedControl.vue'
 
 type HistoryRow = {
@@ -21,6 +20,8 @@ type AnswerEval = {
 
 type ReportAnswer = {
   id: string
+  questionId: number | null
+  dimensions: Record<string, number>
   topic: string | null
   stage: string
   question: string
@@ -29,6 +30,8 @@ type ReportAnswer = {
 }
 
 type ReportDetail = HistoryRow & {
+  roleId: number
+  answered: number | null
   endReason: string
   effectiveMs: number
   questionCount: number
@@ -41,16 +44,6 @@ type ReportDetail = HistoryRow & {
     suggestions: string
     answeredCount: number
   } | null
-}
-
-type TrainingSessionLite = {
-  id?: string
-  sessionId?: string
-  mode?: string
-  startedAt?: number
-  updatedAt?: number
-  endedAt?: number
-  effectiveMs?: number
 }
 
 const router = useRouter()
@@ -67,10 +60,10 @@ const rangeOptions = [
 const modeLabels: Record<string, string> = {
   NORMAL: '普通训练',
   SPECIAL: '专项训练',
-  FORMAL: '正式模拟',
+  FORMAL: '正式模拟', DEEP_DIVE: '项目深挖',
 }
 
-const radarAxes = [
+const legacyAxes = [
   { key: 'expression', label: '表达', angleDeg: -90 },
   { key: 'completeness', label: '完整性', angleDeg: -18 },
   { key: 'accuracy', label: '准确性', angleDeg: 54 },
@@ -80,8 +73,6 @@ const radarAxes = [
 
 const historyRows = ref<HistoryRow[]>([])
 const detailsMap = ref<Record<string, ReportDetail>>({})
-const trainingRows = ref<TrainingSessionLite[]>([])
-
 function dayKey(ts: number): string {
   const d = new Date(ts)
   const y = d.getFullYear()
@@ -99,32 +90,9 @@ async function loadGrowth() {
   busy.value = true
   failure.value = ''
   try {
-    const [historyPage, sessionsList] = await Promise.all([
-      moduleRequest<Page<HistoryRow>>('GET', '/reports/history', undefined, {
-        params: { page: 1, size: 50 },
-      }),
-      moduleRequest<TrainingSessionLite[]>('GET', '/training/sessions').catch(() => []),
-    ])
-    historyRows.value = [...(historyPage?.records ?? [])].sort((a, b) => b.endedAt - a.endedAt)
-    trainingRows.value = Array.isArray(sessionsList) ? sessionsList : []
-
-    const completedTarget = historyRows.value
-      .filter(item => item.status === 'COMPLETED')
-      .slice(0, 14)
-
-    const fetched = await Promise.allSettled(
-      completedTarget.map(item =>
-        moduleRequest<ReportDetail>('GET', `/reports/sessions/${encodeURIComponent(item.sessionId)}`),
-      ),
-    )
-
-    const nextDetails: Record<string, ReportDetail> = {}
-    fetched.forEach((res) => {
-      if (res.status === 'fulfilled' && res.value?.sessionId) {
-        nextDetails[res.value.sessionId] = res.value
-      }
-    })
-    detailsMap.value = nextDetails
+    const rows = await loadProgress<ReportDetail>()
+    historyRows.value = rows
+    detailsMap.value = Object.fromEntries(rows.map(row => [row.sessionId, row]))
   } catch (error) {
     failure.value = error instanceof Error ? error.message : '成长数据读取失败'
   } finally {
@@ -142,13 +110,18 @@ const filteredHistory = computed(() =>
   historyRows.value.filter(item => item.endedAt >= cutoffMs.value),
 )
 
-const scoredReports = computed(() =>
+const assessed = computed(() =>
   filteredHistory.value
     .map(row => detailsMap.value[row.sessionId])
     .filter((d): d is ReportDetail => Boolean(d && d.summary && d.summary.totalScore != null))
     .sort((a, b) => a.endedAt - b.endedAt),
 )
 
+const scoredReports = computed(() => {
+  const list = assessed.value
+  const latest = list[list.length - 1]
+  return list.filter(r => Boolean(r.summary?.dimensionScores?.technical != null) === Boolean(latest?.summary?.dimensionScores?.technical != null))
+})
 const avgScore = computed(() => {
   if (!scoredReports.value.length) return null
   const sum = scoredReports.value.reduce((acc, r) => acc + (r.summary?.totalScore ?? 0), 0)
@@ -169,9 +142,10 @@ const scoreDelta = computed(() => {
 })
 
 const modeCounts = computed(() => {
-  const counts = { NORMAL: 0, SPECIAL: 0, FORMAL: 0 }
+  const counts = { NORMAL: 0, SPECIAL: 0, FORMAL: 0, DEEP_DIVE: 0 }
   for (const item of filteredHistory.value) {
-    if (item.mode === 'NORMAL') counts.NORMAL += 1
+    if (item.mode === 'DEEP_DIVE') counts.DEEP_DIVE += 1
+    else if (item.mode === 'NORMAL') counts.NORMAL += 1
     else if (item.mode === 'SPECIAL') counts.SPECIAL += 1
     else if (item.mode === 'FORMAL') counts.FORMAL += 1
   }
@@ -179,14 +153,16 @@ const modeCounts = computed(() => {
 })
 
 const effectiveStats = computed(() => {
+  let unknown = 0
   let totalMs = 0
   let answered = 0
   const topics = new Set<string>()
   for (const row of filteredHistory.value) {
     const detail = detailsMap.value[row.sessionId]
     if (detail) {
+      if (detail.effectiveMs == null) unknown++
       totalMs += detail.effectiveMs || 0
-      answered += detail.summary?.answeredCount ?? detail.answers?.length ?? 0
+      answered += detail.answered ?? detail.summary?.answeredCount ?? detail.answers?.length ?? 0
       for (const ans of detail.answers ?? []) {
         if (ans.topic) topics.add(ans.topic)
       }
@@ -195,11 +171,11 @@ const effectiveStats = computed(() => {
   const totalMinutes = Math.round(totalMs / 60000)
   const hours = Math.floor(totalMinutes / 60)
   const mins = totalMinutes % 60
-  const formatted = hours > 0 ? `${hours}h ${mins}m` : `${mins}m`
-  return { totalMs, totalMinutes, formatted, answered, topicCount: topics.size }
+  const formatted = unknown && unknown === filteredHistory.value.length ? '未知' : hours > 0 ? `${hours}h ${mins}m` : `${mins}m`
+  return { totalMs, totalMinutes, unknown, formatted, answered, topicCount: topics.size }
 })
 
-// 聚合每日活跃度（来自报告完成记录 + 训练会话记录）
+// 聚合每日活跃度（每场已结束的会话计一次）
 const activityByDay = computed(() => {
   const map = new Map<string, { count: number; ms: number }>()
   const bump = (ts: number | undefined, ms = 0) => {
@@ -213,11 +189,7 @@ const activityByDay = computed(() => {
 
   for (const item of historyRows.value) {
     const detail = detailsMap.value[item.sessionId]
-    bump(item.endedAt, detail?.effectiveMs ?? 480_000)
-  }
-  for (const s of trainingRows.value) {
-    const ts = s.endedAt || s.updatedAt || s.startedAt
-    bump(ts, s.effectiveMs ?? 240_000)
+    bump(item.endedAt, detail?.effectiveMs ?? 0)
   }
   return map
 })
@@ -330,6 +302,11 @@ const radarChart = computed(() => {
     }
   }
 
+  const radarAxes = latestReport?.summary?.dimensionScores?.technical != null ? [
+    { key: 'technical', label: '技术', angleDeg: -90 }, { key: 'analysis', label: '分析', angleDeg: -18 },
+    { key: 'practice', label: '实践', angleDeg: 54 }, { key: 'expression', label: '表达', angleDeg: 126 },
+    { key: 'fit', label: '匹配', angleDeg: 198 },
+  ] : legacyAxes
   const rings = [0.34, 0.67, 1].map(level =>
     radarAxes.map(axis => {
       const pt = toPoint(axis.angleDeg, level)
@@ -341,10 +318,10 @@ const radarChart = computed(() => {
 
   const vertices = radarAxes.map((axis) => {
     const currentVal = latestReport?.summary?.dimensionScores?.[axis.key] ?? 0
-    const prevVal = prevReport?.summary?.dimensionScores?.[axis.key] ?? (latestReport ? Math.max(0, currentVal - 4) : 0)
+    const prevVal = prevReport?.summary?.dimensionScores?.[axis.key] ?? 0
     const delta = latestReport ? Math.round(currentVal - prevVal) : 0
-    const curPt = toPoint(axis.angleDeg, latestReport ? Math.max(0.15, Math.min(1, currentVal / 100)) : 0)
-    const prevPt = toPoint(axis.angleDeg, latestReport ? Math.max(0.15, Math.min(1, prevVal / 100)) : 0)
+    const curPt = toPoint(axis.angleDeg, latestReport ? Math.max(0, Math.min(1, currentVal / 100)) : 0)
+    const prevPt = toPoint(axis.angleDeg, latestReport ? Math.max(0, Math.min(1, prevVal / 100)) : 0)
     const labelPt = toPoint(axis.angleDeg, 1.24)
     const anchor = Math.abs(Math.cos((axis.angleDeg * Math.PI) / 180)) < 0.2
       ? 'middle'
@@ -368,6 +345,9 @@ const radarChart = computed(() => {
   if (latestReport) {
     lowestKey = vertices.reduce((min, v) => (v.currentVal < min.currentVal ? v : min), vertices[0]).key
   }
+  const rank = (a: ReportAnswer) => a.dimensions?.[lowestKey] ?? a.dimensions?.total ?? 101
+  const target = latestReport?.answers.filter(a => a.questionId != null && a.dimensions?.total != null)
+    .sort((a,b) => rank(a)-rank(b))[0]
   const lowestAxis = vertices.find(v => v.key === lowestKey) ?? vertices[4]
 
   return {
@@ -375,6 +355,8 @@ const radarChart = computed(() => {
     cy,
     hasData: Boolean(latestReport),
     hasPrev: Boolean(prevReport),
+    target: { path: '/practice', query: { dimension: lowestKey, role: latestReport?.roleId,
+      question: target?.questionId } },
     rings,
     spokes,
     vertices,
@@ -529,7 +511,7 @@ onMounted(() => {
             </span>
           </div>
           <p class="growth-kpi__foot num">
-            {{ maxScore != null ? `较基线变化 · 最高 ${maxScore} 分` : '完成首场复盘后生成平均分' }}
+            {{ maxScore != null ? `同一评分标准 · 最高 ${maxScore} 分` : '完成首场复盘后生成平均分' }}
           </p>
         </article>
 
@@ -539,7 +521,7 @@ onMounted(() => {
             <strong class="growth-kpi__value num">{{ filteredHistory.length }} <small>场</small></strong>
           </div>
           <p class="growth-kpi__foot num">
-            普通 {{ modeCounts.NORMAL }} · 专项 {{ modeCounts.SPECIAL }} · 正式 {{ modeCounts.FORMAL }}
+            普通 {{ modeCounts.NORMAL }} · 专项 {{ modeCounts.SPECIAL }} · 正式 {{ modeCounts.FORMAL }} · 深挖 {{ modeCounts.DEEP_DIVE }}
           </p>
         </article>
 
@@ -559,7 +541,7 @@ onMounted(() => {
             <strong class="growth-kpi__value num">{{ effectiveStats.formatted }}</strong>
           </div>
           <p class="growth-kpi__foot num">
-            已完成 {{ effectiveStats.answered }} 题 · 覆盖 {{ effectiveStats.topicCount }} 知识点
+            <span v-if="effectiveStats.unknown">{{ effectiveStats.unknown }} 场时长未知 · </span>已完成 {{ effectiveStats.answered }} 题 · 覆盖 {{ effectiveStats.topicCount }} 知识点
           </p>
         </article>
       </section>
@@ -632,11 +614,11 @@ onMounted(() => {
           <div class="radar-legend">
             <span class="radar-legend__item">
               <i class="radar-swatch is-current" aria-hidden="true" />
-              本次评估（上层）
+              {{ radarChart.hasPrev ? '本次评估' : '首次评估' }}
             </span>
-            <span class="radar-legend__item">
+            <span v-if="radarChart.hasPrev" class="radar-legend__item">
               <i class="radar-swatch is-prev" aria-hidden="true" />
-              {{ radarChart.hasPrev ? '前一次基准（下层覆盖）' : '首场基线（下层覆盖）' }}
+              前一次评估
             </span>
           </div>
 
@@ -665,7 +647,7 @@ onMounted(() => {
 
               <template v-if="radarChart.hasData">
                 <!-- 下层：前一次能力基准图 -->
-                <polygon :points="radarChart.prevPolygon" class="radar-poly-prev" />
+                <polygon v-if="radarChart.hasPrev" :points="radarChart.prevPolygon" class="radar-poly-prev" />
                 <!-- 上层覆盖：本次评估提升图 -->
                 <polygon :points="radarChart.currentPolygon" class="radar-poly-current" />
 
@@ -692,14 +674,14 @@ onMounted(() => {
               >
                 {{ v.label }}
                 <template v-if="radarChart.hasData">
-                  {{ ' ' + v.currentVal }} ({{ v.delta >= 0 ? '+' + v.delta : v.delta }})
+                  {{ ' ' + v.currentVal }}<template v-if="radarChart.hasPrev"> ({{ v.delta >= 0 ? '+' + v.delta : v.delta }})</template>
                 </template>
               </text>
             </svg>
           </div>
 
           <footer class="radar-foot">
-            <RouterLink to="/practice" class="radar-cta">
+            <RouterLink v-if="radarChart.hasData" :to="radarChart.target" class="radar-cta">
               针对「{{ radarChart.lowestLabel }}」发起专项突破 →
             </RouterLink>
           </footer>

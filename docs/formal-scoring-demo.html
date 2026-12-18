@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>面序 · 正式面试评分试算</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f4f6fa;color:#172a48;font:15px/1.65 'Microsoft YaHei',system-ui,sans-serif}main{max-width:1180px;padding:28px 24px 40px;margin:auto}header,.line,nav,footer{display:flex;align-items:center;gap:9px;flex-wrap:wrap}header,.line{justify-content:space-between}header{margin-bottom:20px}small,.muted,footer{color:#516583;font-size:13px}b,th{font-weight:600}.brand{color:#2657ce;letter-spacing:.08em;font-weight:bold}h1{font-size:26px;letter-spacing:.03em;margin:2px 0}h2{font-size:17px;margin:0 0 9px}p{margin:6px 0 12px}button,select,.file{font:inherit;font-size:14px;background:white;border:1px solid #ccd7e9;padding:7px 12px;border-radius:8px;color:#243d62;cursor:pointer}button:hover,.file:hover,select:hover{border-color:#335ed5}button[aria-pressed=true]{background:#2453ca;border-color:#2453ca;color:white}nav{margin-bottom:17px}section{background:white;border-radius:15px;padding:21px 24px;border:1px solid #dfe6f1}.grid{display:grid;grid-template-columns:1.55fr 1fr;gap:18px;align-items:start}article{display:grid;gap:14px}.question{font-weight:600;margin:0 0 14px}#text{background:#f1f5ff;border-radius:9px;padding:12px 16px;margin:0;white-space:pre-line;line-height:1.85}#why{color:#2353ba;margin:10px 0 0;font-size:14px}.score{color:#194bc1;font-size:43px;font-weight:700;font-variant-numeric:tabular-nums;line-height:1.4}#result{padding:18px 23px;background:#edf3ff;border-color:#d0defc}#note{font-size:14px;margin:5px 0 0}#note[data-warn=true]{color:#954115}table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;font-size:14px}td,th{border-bottom:1px solid #e9eef6;text-align:right;padding:8px 0}tr:last-child td{border:0}th{color:#546681;font-size:13px}th:first-child,td:first-child{text-align:left}td:last-child{font-weight:600;color:#214ea7}.item{display:grid;grid-template-columns:30px 1fr auto;gap:9px;align-items:center;padding:9px 0;border-top:1px solid #ebeff7;font-size:14px}.item b{color:#345cb3}.item select{width:124px;padding:6px}#reset{padding:4px 10px;font-size:13px}.file{position:relative}.file input{position:absolute;inset:0;opacity:0;width:100%;cursor:pointer}.file:focus-within{outline:2px solid blue}#standard{margin:11px 0 0;cursor:pointer}summary{font-size:14px;color:#214ea7}footer{margin-top:17px}#message{color:#214ea7}#message:empty{display:none}@media(max-width:830px){main{padding:18px 12px}.grid{grid-template-columns:1fr}section{padding:16px}.item{grid-template-columns:24px 1fr auto;gap:6px}.item select{width:100px;font-size:13px}.score{font-size:34px}button,.file{font-size:13px;padding:6px 9px}h1{font-size:23px}td,th{font-size:13px}}
+</style>
+<main>
+<header><div><small class="brand">面序　/　正式面试　·　草案 0.1</small><h1>同一道题，换种说法会变分吗？</h1><small>离线试算使用预先标注的示例。可以修改判定，导出并重新载入复算。</small></div>
+<div class="line"><button id="save">导出判定表</button><label class="file">载入复算<input type="file" id="load" accept=".json" aria-label="载入判定表复算"></label></div></header>
+<p id="message" role="status"></p><nav aria-label="回答样例"></nav>
+<div class="grid"><article>
+<section><h2>第 4 组 · JAVA-01　并发计数</h2><p class="question">两个线程对同一个计数器各执行一万次 count++，把 count 声明为 volatile 能否保证最终为两万？请解释原因，选择一种修复方案并说明验证方法。</p><p id="text"></p><p id="why"></p></section>
+<section><div class="line"><h2>这组回答的六项判定</h2><button id="reset">恢复样例</button></div>
+<div class="muted" id="guide">每项只计一次。两个同维度判断项各占一半。</div><div id="items"></div>
+<details id="standard"><summary>如何给分</summary><p class="muted">满足判据计 1，有正确依据但不完整计 0.5。明确要求却未提及计 0，结论错误也计 0，保留不同原因。无法判断时暂缓整场定分。题目没有考察的维度不参与本题计算。</p></details></section>
+</article><article>
+<section id="result" aria-live="polite"><span id="label">整场试算得分</span><div class="line"><span class="score" id="total"></span><span id="delta"></span></div><p id="note"></p></section>
+<section><h2>五维加权</h2><table><thead><tr><th>维度</th><th>权重</th><th>本组</th><th>整场均分</th></tr></thead><tbody id="dims"></tbody></table><p class="muted">每个维度只平均考察它的题组，按上表权重求和。展示值保留一位小数，计算使用未舍入值。</p></section>
+<section><h2>其余四组的固定示例分</h2><table><thead><tr><th>主问题</th><th>技术</th><th>分析</th><th>实践</th><th>表达</th><th>匹配</th></tr></thead><tbody id="others"></tbody></table><p class="muted">横线表示未考察。只改变第 4 组，便于比较不同回答对整场的影响。</p></section>
+</article></div>
+<footer>本页使用模拟判定，不调用 AI，不上传文件。题目取自四岗位核心题库 1.0.0。所有分数仅用于检验计算规则。</footer>
+</main>
+<script>
+'use strict'
+const version = 'formal-java-demo-0.1'
+const dimensions = ['技术准确性','分析与解决问题','项目实践','逻辑表达','岗位匹配']
+const weights = [30,25,20,15,10]
+const others = [
+  ['1　自我介绍',null,null,null,75,75],
+  ['2　项目职责',null,null,100,75,100],
+  ['3　项目难点',null,75,75,100,null],
+  ['5　技术题二',75,75,null,75,null]
+]
+const criteria = [
+  ['T1',0,'区分更新可见与整个自增操作不可分割'],
+  ['T2',0,'说明两个线程可基于同一旧值写回，丢掉一次增加'],
+  ['S1',1,'提出能正确保护共享计数器的修复方式'],
+  ['S2',1,'等待两个线程结束，核对两万并重复验证'],
+  ['C1',3,'让听者明确知道自己的结论'],
+  ['C2',3,'把原因和做法讲清楚，听者能跟上推理']
+]
+const statuses = {met:'达到 · 1',partial:'部分 · 0.5',missing:'遗漏 · 0',wrong:'错误 · 0',pending:'待核实'}
+const units = {met:2,partial:1,missing:0,wrong:0,pending:null}
+const cases = {
+  direct:['直接回答','不能保证。volatile 保证可见性，但 ++ 不是原子操作。两线程可能都读到 8，又都写回 9。让两边共用同一个 AtomicInteger 并调用 incrementAndGet，等两个线程完成后断言计数为两万，重复运行多轮。','结论、原因、修复和验证均有明确依据。',{}],
+  natural:['换种说法','不一定。对方写的新值我能看到，但从读到加一再写回，中间别人也能插进来。两人一起看到 8，各写一次 9，就少加了一次。我会让两边用同一个 AtomicInteger，调用它的原子加一方法。等它们都干完，看结果是不是两万，多跑几遍。','“中间别人也能插进来”结合两个线程同时读写的例子，说明自增可以被打断。',{}],
+  alternative:['替代方案','不能保证。volatile 保证可见性，但 ++ 不是原子操作。两线程可能都读到 8，又都写回 9。让两边用同一把锁包住整个自增，等两个线程完成后断言计数为两万，重复运行多轮。','共用同一把锁保护完整自增，也满足 S1。无需指定某个类名。',{}],
+  follow:['追问补全','主答　不能保证。volatile 能让更新被看到，但自增可以被打断。两个线程同时从 8 算出 9，会少算一次。我用同一把锁包住整个自增。\n追问　怎么验证？\n补答　我会等待两个线程全部结束，检查总数是不是两万，重复执行多轮。','追问补齐了 S2 的证据。原题组的权重和判断项数量保持不变。',{}],
+  partial:['部分验证','不能保证。volatile 让更新可见，但自增不是一步。两个线程同读 8 又都写 9，会丢一次。我让两边共用同一把锁保护自增。两个线程结束后，我会核对一次是不是两万。','验证方向正确，但只跑一次。S2 依照本题锚点给半分。',{S2:'partial'}],
+  missing:['漏答验证','不能保证。volatile 让更新可见，但自增不是一步。两个线程同读 8 又都写 9，会丢一次。我让两边共用同一把锁保护自增。','题目明确要求验证方法，回答结束时仍未提供。只影响 S2，保留技术原理得分。',{S2:'missing'}],
+  wrong:['原理答错','能保证。volatile 会把整个自增合成一个不可分割的步骤，所以两个线程绝不可能覆盖对方的更新。如果要改成锁，我会用同一把锁保护完整自增。等两个线程结束后核对两万，重复运行多轮。','两处技术判断明确错误。修复和验证仍有独立依据。单列错误提醒，避免总分掩盖错误。',{T1:'wrong',T2:'wrong'}],
+  pending:['转写中断','不能保证。volatile 让更新可见，但自增不是一步。两个线程同读 8 又都写 9，会丢一次。我让两边共用同一把锁保护自增。验证时……［后半段转写失败］','无法确认验证方法。保留已有判定，待转写恢复后再定分。',{S2:'pending'}]
+}
+const $ = id => document.getElementById(id)
+const example = id => Object.fromEntries(criteria.map(([key]) => [key,cases[id][3][key] ?? 'met']))
+const sum = numbers => numbers.reduce((a,b)=>a+b,0)
+function evaluate(marks) {
+  const cells = dimensions.map((name,d) => {
+    const relevant = criteria.filter(([,dim])=>dim===d).map(([key])=>units[marks[key]])
+    const pending = relevant.includes(null)
+    // This version has exactly two criteria for each tested dimension, scored in half-units.
+    const group = pending ? '待定' : relevant.length ? 25*sum(relevant) : '—'
+    const scores = others.map(row=>row[d+1]).filter(x=>x!==null)
+    if (typeof group==='number') scores.push(group)
+    return {name,group,pending,n:scores.length,points:sum(scores),weight:weights[d]}
+  })
+  if (cells.some(cell=>cell.pending)) return {cells,tenths:null}
+  // Exact integer fractions for this five-group example. Only the final sum is rounded.
+  const denominator = cells.reduce((p,cell)=>p*cell.n,1)
+  const numerator = sum(cells.map(cell=>cell.weight*cell.points*(denominator/cell.n)))
+  return {cells,tenths:Math.floor((numerator+5*denominator)/(10*denominator))}
+}
+let current, marks
+for (const [id,[label]] of Object.entries(cases)) {
+  const button=document.createElement('button')
+  button.textContent=label
+  button.dataset.id=id
+  button.onclick=()=>choose(id)
+  document.querySelector('nav').append(button)
+}
+for (const [key,,label] of criteria) {
+  const row=document.createElement('label')
+  row.className='item'
+  row.innerHTML=`<b>${key}</b><span>${label}</span><select id="${key}"></select>`
+  $('items').append(row)
+  for (const [state,desc] of Object.entries(statuses)) $(key).add(new Option(desc,state))
+  $(key).onchange=()=>{marks[key]=$(key).value; $('message').textContent=''; render()}
+}
+$('others').innerHTML=others.map(row=>'<tr>'+row.map(v=>`<td>${v??'—'}</td>`).join('')+'</tr>').join('')
+function choose(id,data=example(id)) {
+  current=id
+  marks=data
+  $('message').textContent=''
+  document.querySelectorAll('nav button').forEach(el=>el.setAttribute('aria-pressed',el.dataset.id===id))
+  $('text').textContent=cases[id][1]
+  for (const [key] of criteria) $(key).value=marks[key]
+  render()
+}
+function render() {
+  const {cells,tenths}=evaluate(marks)
+  const base=example(current)
+  const edited=criteria.some(([k])=>marks[k]!==base[k])
+  $('why').textContent=edited?'当前采用你的手动判定。可恢复样例查看原始标注。':cases[current][2]
+  $('dims').innerHTML=cells.map(c=>`<tr><td>${c.name}</td><td>${c.weight}%</td><td>${c.group}</td><td>${c.pending?'待定':(c.points/c.n).toFixed(1)}</td></tr>`).join('')
+  $('total').textContent=tenths===null?'暂缓定分':(tenths/10).toFixed(1)+' 分'
+  const diff=tenths-evaluate(example('direct')).tenths
+  $('delta').textContent=tenths===null?'已有证据保留':diff===0?'与直接回答同分':`比直接回答 ${diff>0?'+':''}${(diff/10).toFixed(1)} 分`
+  const hits=state=>criteria.filter(([key])=>marks[key]===state).map(([key])=>key).join('、')
+  $('note').dataset.warn=Boolean(hits('pending')||hits('wrong'))
+  $('note').textContent=[['pending','证据待核实'],['wrong','结论有误'],['missing','要求未回应'],['partial','解释不完整']].filter(([key])=>hits(key)).map(([key,desc])=>hits(key)+' '+desc).join('　')||'这组回答已覆盖六项要求。'
+}
+$('reset').onclick=()=>choose(current)
+$('save').onclick=()=>{
+  const file=new Blob([JSON.stringify({version,example:current,marks},null,2)],{type:'application/json'})
+  const link=document.createElement('a')
+  link.href=URL.createObjectURL(file)
+  link.download=`formal-demo-${current}.json`
+  link.click()
+  setTimeout(()=>URL.revokeObjectURL(link.href),1000)
+}
+$('load').onchange=async event=>{
+  const file=event.target.files[0]
+  if(!file) return
+  try {
+    const data=JSON.parse(await file.text())
+    if(data.version!==version || !Object.hasOwn(cases,data.example) || typeof data.example!=='string' ||
+       Object.keys(data.marks).length!==criteria.length || !criteria.every(([k])=>typeof data.marks[k]==='string' && Object.hasOwn(units,data.marks[k]))) throw new Error()
+    choose(data.example,data.marks)
+    $('message').textContent='已载入六项判定，按当前样例版本重新计算。'
+  } catch {
+    $('message').textContent='无法载入，请选择此版本试算页导出的完整判定表。当前结果已保留。'
+  } finally { event.target.value='' }
+}
+choose('direct')
+</script>
+</html>

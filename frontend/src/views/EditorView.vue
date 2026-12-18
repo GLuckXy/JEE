@@ -1,4 +1,7 @@
 <script setup lang="ts">
+import { ElTable, ElTableColumn } from 'element-plus'
+import 'element-plus/es/components/table/style/css'
+import 'element-plus/es/components/table-column/style/css'
 import { computed, onBeforeUnmount, onMounted, ref, shallowRef } from 'vue'
 import { onBeforeRouteLeave, useRoute, useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
@@ -142,8 +145,8 @@ const sectionProgress = computed(() => {
     {
       key: 'projects' as const,
       label: '项目经历',
-      text: p.projects.length ? `${p.projects.filter(projectFilled).length} 个` : '必填',
-      filled: p.projects.length > 0 && p.projects.every(projectFilled),
+      text: p.projects.length ? `${p.projects.filter(projectFilled).length} 个` : '选填',
+      filled: p.projects.every(projectFilled),
     },
   ]
 })
@@ -240,8 +243,8 @@ async function save() {
 async function confirm() {
   if (!detail.value || !payload.value) return
   const invalid = payload.value.projects.findIndex(p => !p.name.trim() || !p.responsibility.trim())
-  if (!payload.value.projects.length || invalid !== -1) {
-    ElMessage.warning(!payload.value.projects.length ? '请至少添加一个项目' : `项目 ${invalid + 1} 的名称和本人职责必填`)
+  if (invalid !== -1) {
+    ElMessage.warning(`项目 ${invalid + 1} 的名称和本人职责必填`)
     return
   }
   try {
@@ -545,7 +548,7 @@ onBeforeUnmount(() => {
             <div class="panel-heading">
               <h2>校对与补充</h2>
             </div>
-            <p class="fine-print editor-intro">可选经历允许留空。项目名称与本人职责为确认必填项。</p>
+            <p class="fine-print editor-intro">请至少填写一项教育、技能、实习或项目。填写项目时需注明名称和本人职责。</p>
 
             <div class="editor-section-nav">
               <SegmentedControl
@@ -643,7 +646,7 @@ onBeforeUnmount(() => {
                     <h3 class="editor-section-title">
                       <span class="editor-section-number mono" aria-hidden="true">04</span>
                       项目经历
-                      <span class="status-pill">确认时至少一项</span>
+                      <span class="status-pill">选填</span>
                     </h3>
                     <el-button text :icon="Plus" :disabled="payload.projects.length >= 30" @click="addProject">
                       添加项目

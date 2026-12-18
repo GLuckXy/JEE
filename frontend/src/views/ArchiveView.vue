@@ -2,12 +2,13 @@
 import { computed, onMounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
-import { api, moduleRequest, showError } from '../api'
-import { useAuth } from '../stores/auth'
-import type { Page, Project, Summary } from '../types'
+import { moduleRequest, showError } from '../api'
+import { loadProgress } from '../progress'
+import type { Project } from '../types'
 import SegmentedControl from '../components/SegmentedControl.vue'
 
 type HistoryRow = {
+  roleId: number
   sessionId: string
   mode: string
   endedAt: number
@@ -24,6 +25,7 @@ type AnswerEval = {
 
 type ReportAnswer = {
   id: string
+  questionId: number | null
   categoryId: number | null
   topic: string | null
   stage: string
@@ -44,6 +46,7 @@ type ReportDetail = HistoryRow & {
 }
 
 type ArchiveCardItem = {
+  ids?: string[]
   id: string
   sessionId: string
   answerId: string
@@ -71,7 +74,7 @@ type StoredArchiveState = {
 }
 
 const router = useRouter()
-const auth = useAuth()
+
 const busy = ref(false)
 const retraining = ref(false)
 const failure = ref('')
@@ -89,7 +92,7 @@ const archiveState = ref<StoredArchiveState>({ checkedToday: {}, masteredIds: []
 const modeMap: Record<string, string> = {
   NORMAL: '普通训练',
   SPECIAL: '专项训练',
-  FORMAL: '正式模拟',
+  FORMAL: '正式模拟', DEEP_DIVE: '项目深挖',
 }
 
 const stageMap: Record<string, string> = {
@@ -100,7 +103,7 @@ const stageMap: Record<string, string> = {
 
 const dimMap: Record<string, string> = {
   completeness: '完整性维度',
-  accuracy: '准确性维度',
+  accuracy: '准确性维度', technical: '技术准确性', analysis: '分析与解决问题', practice: '项目实践', fit: '岗位匹配',
   structure: '结构维度',
   relevance: '相关性维度',
   expression: '表达维度',
@@ -116,30 +119,10 @@ function shortDate(ts: number): string {
   return `${String(d.getMonth() + 1).padStart(2, '0')}/${String(d.getDate()).padStart(2, '0')}`
 }
 
-function storageKey(): string {
-  return `mianxu.archive.${auth.user?.id || 'guest'}`
-}
-
-function loadLocalState() {
-  try {
-    const raw = localStorage.getItem(storageKey())
-    if (!raw) return
-    const parsed = JSON.parse(raw) as Partial<StoredArchiveState>
-    archiveState.value = {
-      checkedToday: parsed.checkedToday && typeof parsed.checkedToday === 'object' ? parsed.checkedToday : {},
-      masteredIds: Array.isArray(parsed.masteredIds) ? parsed.masteredIds : [],
-    }
-  } catch {
-    archiveState.value = { checkedToday: {}, masteredIds: [] }
-  }
-}
-
-function saveLocalState() {
-  try {
-    localStorage.setItem(storageKey(), JSON.stringify(archiveState.value))
-  } catch {
-    // ignore storage quota errors
-  }
+const checks = ref<{ answerId: string; endedAt: number }[]>([])
+function dateKey(ms: number) {
+  const d = new Date(ms)
+  return [d.getFullYear(), String(d.getMonth()+1).padStart(2,'0'), String(d.getDate()).padStart(2,'0')].join('-')
 }
 
 function isMastered(id: string): boolean {
@@ -160,46 +143,24 @@ function lowestDimensionLabel(report: ReportDetail): string {
 async function loadArchiveData() {
   busy.value = true
   failure.value = ''
-  loadLocalState()
   try {
-    const [historyPage, resumesPage] = await Promise.all([
-      moduleRequest<Page<HistoryRow>>('GET', '/reports/history', undefined, {
-        params: { page: 1, size: 30 },
-      }),
-      api.resumes(1, 20).catch(() => ({ total: 0, page: 1, size: 20, records: [] as Summary[] })),
+    const [rows, options, projects, state] = await Promise.all([
+      loadProgress<ReportDetail>(true),
+      moduleRequest<{ projects: Project[]; resumes: { id: string; label: string }[] }>('GET', '/formal-interviews/options'),
+      moduleRequest<Project[]>('GET','/resume-projects'),
+      moduleRequest<{ masteredIds: string[]; checks: typeof checks.value }>('GET', '/reports/archive'),
     ])
-
-    const completedRows = (historyPage?.records ?? [])
-      .filter(r => r.status === 'COMPLETED')
-      .sort((a, b) => b.endedAt - a.endedAt)
-      .slice(0, 12)
-
-    const confirmedResumes = (resumesPage?.records ?? [])
-      .filter(r => r.confirmStatus === 'CONFIRMED')
-      .slice(0, 6)
-
-    const [reportResults, projectResults] = await Promise.all([
-      Promise.allSettled(
-        completedRows.map(row =>
-          moduleRequest<ReportDetail>('GET', `/reports/sessions/${encodeURIComponent(row.sessionId)}`),
-        ),
-      ),
-      Promise.allSettled(
-        confirmedResumes.map(async (resume) => {
-          const list = await api.projects(resume.id)
-          return list.map(p => ({ ...p, resumeName: resume.originalName }))
-        }),
-      ),
-    ])
-
-    reports.value = reportResults
-      .filter((r): r is PromiseFulfilledResult<ReportDetail> => r.status === 'fulfilled' && Boolean(r.value))
-      .map(r => r.value)
-      .sort((a, b) => a.endedAt - b.endedAt)
-
-    projectEntries.value = projectResults
-      .filter((r): r is PromiseFulfilledResult<(Project & { resumeName: string })[]> => r.status === 'fulfilled')
-      .flatMap(r => r.value)
+    reports.value = rows.filter(r => r.status === 'COMPLETED').reverse()
+    projectEntries.value = projects.map(p => ({ ...p, resumeName: options.resumes.find(r => r.id === p.resumeId)?.label ?? '' }))
+    checks.value = state.checks
+    archiveState.value.masteredIds = state.masteredIds
+    const dates = new Map(state.checks.map(c => [c.answerId, dateKey(c.endedAt)]))
+    const completed: Record<string, string> = {}
+    for (const card of [...weaknessItems.value, ...highlightItems.value]) {
+      const latest = (card.ids ?? [card.answerId]).flatMap(id => dates.get(id) ?? []).sort().pop()
+      if (latest) completed[card.id] = latest
+    }
+    archiveState.value.checkedToday = completed
   } catch (error) {
     failure.value = error instanceof Error ? error.message : '累积数据加载失败'
   } finally {
@@ -214,9 +175,7 @@ const weaknessItems = computed<ArchiveCardItem[]>(() => {
   for (const rep of reports.value) {
     for (const ans of rep.answers ?? []) {
       if (!ans.evaluation) continue
-      const isWeak = Boolean(ans.evaluation.missingPoints?.trim()) || ans.evaluation.totalScore < 82
-      if (!isWeak) continue
-      const key = (ans.question || ans.topic || ans.id).trim()
+      const key = JSON.stringify([rep.roleId, ans.questionId ?? ans.question ?? ans.id])
       const list = grouped.get(key) ?? []
       list.push({ report: rep, answer: ans })
       grouped.set(key, list)
@@ -226,14 +185,16 @@ const weaknessItems = computed<ArchiveCardItem[]>(() => {
   const cards: ArchiveCardItem[] = []
   for (const [, attempts] of grouped.entries()) {
     attempts.sort((a, b) => a.report.endedAt - b.report.endedAt)
-    const first = attempts[0]
+    const first = attempts.find(({ answer }) => answer.evaluation?.missingPoints?.trim() || (answer.evaluation?.totalScore ?? 100) < 82)
+    if (!first) continue
     const latest = attempts[attempts.length - 1]
-    const hasImprovement = attempts.length > 1
+    const hasImprovement = latest !== first
     const refSkeleton = latest.answer.referencePoints?.length
       ? latest.answer.referencePoints.slice(0, 4).join(' → ')
       : '结论先行 → 核心机制 → 边界与异常兜底 → 量化收益'
 
     cards.push({
+      ids: attempts.map(a => a.answer.id),
       id: `weak-${first.answer.id}`,
       sessionId: latest.report.sessionId,
       answerId: latest.answer.id,
@@ -310,7 +271,7 @@ function itemStatus(item: ArchiveCardItem): 'mastered' | 'progress' | 'due' {
 
 // 顶部今日复练打卡任务卡（最多取 4 张）
 const checkinTasks = computed(() => {
-  const pool = weaknessItems.value.filter(item => !isMastered(item.id)).slice(0, 4)
+  const pool = weaknessItems.value.filter(item => item.categoryId != null && !isMastered(item.id)).slice(0, 4)
   let foundCurrent = false
   return pool.map((item, idx) => {
     const done = isCheckedToday(item.id)
@@ -335,13 +296,7 @@ const remainingTasks = computed(() => checkinTasks.value.filter(t => t.state !==
 
 const streakDays = computed(() => {
   const daySet = new Set<string>()
-  for (const r of reports.value) {
-    const d = new Date(r.endedAt)
-    daySet.add(`${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`)
-  }
-  for (const val of Object.values(archiveState.value.checkedToday)) {
-    if (val) daySet.add(val)
-  }
+  for (const check of checks.value) daySet.add(dateKey(check.endedAt))
   const today = new Date()
   today.setHours(0, 0, 0, 0)
   let streak = 0
@@ -399,30 +354,15 @@ watch(projectEntries, (list) => {
   }
 }, { immediate: true })
 
-function markCheckedIn(id: string) {
-  archiveState.value.checkedToday = {
-    ...archiveState.value.checkedToday,
-    [id]: todayKey(),
-  }
-  saveLocalState()
-}
-
-function toggleMastered(id: string) {
-  const set = new Set(archiveState.value.masteredIds)
-  if (set.has(id)) {
-    set.delete(id)
-    ElMessage.info('已移回待复练列表')
-  } else {
-    set.add(id)
-    markCheckedIn(id)
-    ElMessage.success('已标记掌握并计入今日打卡')
-  }
-  archiveState.value.masteredIds = [...set]
-  saveLocalState()
+async function toggleMastered(id: string) {
+  const mastered = !isMastered(id)
+  try {
+    archiveState.value.masteredIds = await moduleRequest<string[]>('POST', '/reports/archive/' + id, undefined, { params: { mastered } })
+    ElMessage.success(mastered ? '已标记掌握' : '已移回待复练列表')
+  } catch (e) { showError(e) }
 }
 
 async function startRetrain(item: ArchiveCardItem) {
-  markCheckedIn(item.id)
   if (item.categoryId != null) {
     retraining.value = true
     try {
@@ -435,6 +375,7 @@ async function startRetrain(item: ArchiveCardItem) {
       return
     } catch (error) {
       showError(error)
+      return
     } finally {
       retraining.value = false
     }
@@ -514,7 +455,7 @@ onMounted(() => {
             >
               按序打卡剩余 {{ remainingTasks.length }} 题 →
             </button>
-            <span v-else class="status-pill good">今日打卡已全部完成</span>
+            <span v-else-if="checkinTasks.length" class="status-pill good">今日打卡已全部完成</span>
           </div>
         </header>
 
@@ -623,7 +564,7 @@ onMounted(() => {
             </div>
 
             <div class="archive-detail__actions">
-              <el-button type="primary" @click="router.push('/formal')">用项目开始正式模拟 →</el-button>
+              <el-button type="primary" @click="router.push({path: '/deep-dive', query: {projectId: selectedProject.id}})">开始项目深挖 →</el-button>
               <el-button @click="router.push('/projects')">前往项目资料页</el-button>
             </div>
           </template>
@@ -769,7 +710,7 @@ onMounted(() => {
                 :loading="retraining"
                 @click="startRetrain(selectedItem)"
               >
-                再答一次对比 →
+                {{ selectedItem.categoryId == null ? '选择专项练习' : '复练同类题或重答原题' }} →
               </el-button>
               <el-button @click="toggleMastered(selectedItem.id)">
                 {{ isMastered(selectedItem.id) ? '移回待复练' : '标记已掌握' }}

@@ -25,6 +25,8 @@ class LocalSpeechLaunchEnvironmentTest {
 
         assertThat(environment.getProperty("server.address")).isEqualTo("127.0.0.1");
         assertThat(environment.getProperty("spring.datasource.url")).startsWith("jdbc:h2:mem:local-speech-");
+        assertThat(environment.getProperty("spring.sql.init.schema-locations"))
+                .contains("008_operation_log.sql", "009_knowledge_chunks.sql", "010_question_bank_metadata.sql");
         assertThat(environment.getProperty("training.speech.provider")).isEqualTo("isi");
         assertThat(environment.getProperty("training.speech.isi-access-key-id")).isEqualTo("synthetic-id");
         assertThat(environment.getProperty("training.speech.isi-access-key-secret")).isEqualTo("synthetic-secret");

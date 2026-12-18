@@ -24,6 +24,10 @@ public class ReportInputFacade {
                 .map(this::toFormalInput).orElseThrow(() -> BusinessException.missing("COMPLETED_SESSION_NOT_FOUND")));
     }
 
+    public com.aiinterview.formal.domain.InterviewSession snapshot(String user, String id) {
+        return interviews.findCompleted(user,sessionUuid(id)).orElseThrow().snapshot();
+    }
+
     public InterviewRecords.Audio formalAudio(String userId, String sessionId, String turnId) {
         UUID session = sessionUuid(sessionId);
         if (interviews.findCompleted(userId, session).isEmpty()) throw BusinessException.missing("COMPLETED_SESSION_NOT_FOUND");
@@ -42,7 +46,7 @@ public class ReportInputFacade {
                 case NO_ANSWER -> "NO_ANSWER";
             };
             answers.add(new ReportInput.Answer(turn.turnId().toString(), turn.questionId(), turn.categoryId(), turn.topic(),
-                    turn.stage().name(), turn.followUp(), answers.size(), 1, turn.question(), turn.referencePoints(),
+                    turn.stage().name(), turn.followUp(), session.snapshot().turns.get(answers.size()).group, answers.size()+1, turn.question(), turn.referencePoints(),
                     turn.transcript(), turn.audioAvailable() ? turn.turnId().toString() : null, turn.usedMillis(), turn.timedOut(), status,
                     turn.rhythm()));
         }

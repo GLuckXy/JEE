@@ -24,7 +24,10 @@ class SpeechRhythmAnalyzerTest {
         assertThat(rhythm.longPauses()).hasSize(1);
         assertThat(rhythm.longPauses().getFirst().startMs()).isBetween(2_150L, 2_250L);
         assertThat(rhythm.longPauses().getFirst().endMs()).isBetween(3_950L, 4_050L);
-        assertThat(rhythm.fillerCount()).isEqualTo(3);
+        assertThat(rhythm.fillerCount()).isEqualTo(2);
+        var later = analyzer.analyze(recording,"audio/wav",1_000,26_000,"金额、余额、限额。嗯，额。");
+        assertThat(later.fillerCount()).isEqualTo(2);
+        assertThat(later.score()).isEqualTo(rhythm.score());
         assertThat(rhythm.score()).isLessThan(100);
         assertThat(rhythm.suggestion()).contains("长停顿");
     }

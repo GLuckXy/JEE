@@ -39,7 +39,11 @@ type Answer = {
   evaluation: Score | null
 }
 type Link = { id: string; targetSessionId: string }
+type Mark = { group: number; criterion: { id: string; dimension: string; label: string }; finding: { verdict: string; turnId: string; quote: string; reason: string } }
+type Edition = { revision: number; version: string; recordedAt: number; marks: Mark[]; scores: { total: number; dimensions: Record<string,number> } | null; problem: string | null }
+const verdicts: Record<string,string> = { met: '达到', partial: '部分达到', missing: '遗漏', wrong: '错误', pending: '待核实' }
 type Report = History & {
+  editions: Edition[]
   endReason: string
   effectiveMs: number
   questionCount: number
@@ -68,7 +72,7 @@ const busy = ref(false)
 const retraining = ref('')
 const failure = ref('')
 
-const modes: Record<string, string> = { NORMAL: '普通训练', SPECIAL: '专项训练', FORMAL: '正式模拟' }
+const modes: Record<string, string> = { NORMAL: '普通训练', SPECIAL: '专项训练', FORMAL: '正式模拟', DEEP_DIVE: '项目深挖' }
 const modeOptions = [
   { value: '', label: '全部类型' },
   ...Object.entries(modes).map(([value, label]) => ({ value, label })),
@@ -81,14 +85,14 @@ const ends: Record<string, string> = {
 }
 const labels: Record<string, string> = {
   completeness: '完整性',
-  accuracy: '准确性',
+  accuracy: '准确性', technical: '技术准确性', analysis: '分析与解决问题', practice: '项目实践', fit: '岗位匹配',
   structure: '结构',
   relevance: '相关性',
   expression: '表达',
 }
 const states: Record<string, string> = {
   COMPLETED: '报告已生成',
-  FAILED: '可重试',
+  FAILED: '可重试', REVIEW: '待核实',
   PENDING: '等待生成',
 }
 const stages: Record<string, string> = {
@@ -130,7 +134,7 @@ function formatDateTime(ts: number) {
 
 let timer: ReturnType<typeof setTimeout> | undefined
 let disposed = false
-let remainingChecks = 8
+let remainingChecks = 100
 
 function rhythmTime(milliseconds: number) {
   if (milliseconds < 0) return '未检测到有效表达'
@@ -157,14 +161,14 @@ async function loadHistory() {
   }
 }
 
-async function loadReport(generate = false, quiet = false) {
+async function loadReport(generate = false, quiet = false, regrade = false) {
   if (timer) clearTimeout(timer)
   if (!quiet) busy.value = true
   failure.value = ''
   try {
     report.value = await moduleRequest<Report>(
       generate ? 'POST' : 'GET',
-      path + (generate ? '/generate' : ''),
+      path + (regrade ? '/regrade' : generate ? '/generate' : ''),
       undefined,
       { timeout: generate ? 240000 : 30000 },
     )
@@ -311,7 +315,28 @@ onBeforeUnmount(() => {
               </div>
             </div>
 
-            <div class="report-dimensions-section">
+            <div v-if="report.editions?.length" class="report-suggestions">
+              <h3>正式评分 V0.2 · 原报告与复核</h3>
+              <p>技术 30% · 分析 25% · 实践 20% · 表达 15% · 岗位匹配 10%。题组达成率仅用于复盘。</p>
+              <details v-for="edition in report.editions" :key="edition.revision">
+                <summary>第 {{ edition.revision }} 版 · {{ formatDateTime(edition.recordedAt) }} · {{ edition.scores ? edition.scores.total + ' 分' : '待核实' }}</summary>
+                <p v-if="edition.problem">{{ edition.problem }}</p>
+                <p v-if="edition.scores"><span v-for="(value,key) in edition.scores.dimensions" :key="key">{{ labels[key] }} {{ value }}　</span></p>
+                <template v-for="n in 5" :key="n">
+                  <h4>第 {{ n }} 组 · {{ report.answers.find(a => a.position === n)?.question || '未提问' }}</h4>
+                  <p v-for="mark in edition.marks.filter(m => m.group === n)" :key="mark.criterion.id">
+                    <strong>{{ verdicts[mark.finding.verdict] }} · {{ labels[mark.criterion.dimension] }}</strong>
+                    {{ mark.criterion.label }}。{{ mark.finding.reason }}
+                    <q v-if="mark.finding.quote">{{ mark.finding.quote }}</q>
+                  </p>
+                </template>
+              </details>
+              <p v-if="report.editions[report.editions.length - 1].problem?.includes('人工')" role="status">需要人工核对原话，请查看最近一次复核记录。</p>
+              <el-button v-else-if="report.status === 'COMPLETED'" :loading="busy" @click="loadReport(true,false,true)">独立重评并保留原版</el-button>
+              <el-button v-else-if="report.status === 'REVIEW'" :loading="busy" @click="loadReport(true)">重试待核实项</el-button>
+            </div>
+            <p v-else-if="report.mode === 'FORMAL'" class="muted">历史报告 · 原版评分</p>
+            <div v-if="dimensions.length" class="report-dimensions-section">
               <h3>五维评分</h3>
               <ul class="report-dimensions" aria-label="五维评分">
                 <li
@@ -366,16 +391,16 @@ onBeforeUnmount(() => {
             <div class="report-answer__top">
               <span class="report-answer__context mono">
                 {{ answer.topic || stages[answer.stage] }} {{ answer.followUp ? '· 追问' : '' }}
-                {{ report.mode !== 'FORMAL' && answer.round ? '· 第 ' + answer.round + ' 轮' : '' }}
+                {{ !['FORMAL','DEEP_DIVE'].includes(report.mode) && answer.round ? '· 第 ' + answer.round + ' 轮' : '' }}
               </span>
               <div class="report-answer__badges">
-                <strong v-if="answer.evaluation" class="mono report-answer__score">{{ answer.evaluation.totalScore }} 分</strong>
+                <strong v-if="answer.evaluation" class="mono report-answer__score">{{ answer.evaluation.totalScore }}{{ answer.evaluation.source === 'FORMAL_02' ? '%' : ' 分' }}</strong>
                 <span
                   v-if="answer.evaluation"
                   class="status-pill"
                   :class="answer.evaluation.source === 'AI' ? 'good' : 'neutral'"
                 >
-                  {{ answer.evaluation.source === 'AI' ? 'AI 评价' : '规则评价' }}
+                  {{ answer.evaluation.source === 'FORMAL_02' ? '题组达成率' : answer.evaluation.source === 'AI' ? 'AI 评价' : '规则评价' }}
                 </span>
               </div>
             </div>
@@ -388,15 +413,15 @@ onBeforeUnmount(() => {
 
             <div class="report-answer__details mono">
               <span>用时 {{ formatDuration(answer.effectiveMs) }}{{ answer.timedOut ? ' · 已超时' : '' }}</span>
-              <span v-if="answer.evaluation?.missingPoints" class="is-warn">遗漏：{{ answer.evaluation.missingPoints }}</span>
+              <span v-if="answer.evaluation?.missingPoints" class="is-warn">待改进 · {{ answer.evaluation.missingPoints }}</span>
             </div>
 
             <PrivateAudio
               v-if="answer.audioId"
-              :path="report.mode === 'FORMAL' ? path + '/audio/' + answer.audioId : '/voice/audio/' + answer.audioId"
+              :path="['FORMAL','DEEP_DIVE'].includes(report.mode) ? path + '/audio/' + answer.audioId : '/voice/audio/' + answer.audioId"
             />
 
-            <section v-if="report.mode === 'FORMAL' && answer.rhythm?.available" class="rhythm-card" aria-label="答题节奏分析">
+            <section v-if="['FORMAL','DEEP_DIVE'].includes(report.mode) && answer.rhythm?.available" class="rhythm-card" aria-label="答题节奏分析">
               <p class="rhythm-card__title num"><strong>作答节奏：{{ answer.rhythm.score }} 分</strong></p>
               <ul class="rhythm-card__list num">
                 <li>从展示题目到开始表达：{{ rhythmTime(answer.rhythm.questionToSpeechMs) }}</li>
@@ -422,7 +447,7 @@ onBeforeUnmount(() => {
                 :disabled="!!retraining"
                 @click="retrain(answer.id)"
               >
-                练习同类题 →
+                练习同类题（仅一题时重答原题） →
               </el-button>
             </template>
           </article>

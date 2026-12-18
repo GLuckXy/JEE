@@ -32,6 +32,7 @@ public class ResumeController {
     @PostMapping("/api/resumes/{id}/retry-parse") public ApiResponse<ResumeViews.Detail> retry(@PathVariable String id) { return ApiResponse.ok(resumes.retry(id)); }
     @GetMapping("/api/resumes/{id}/versions") public ApiResponse<List<ResumeViews.Version>> history(@PathVariable String id) { return ApiResponse.ok(resumes.history(id)); }
     @GetMapping("/api/resumes/{id}/projects") public ApiResponse<List<ResumeViews.Project>> projects(@PathVariable String id) { return ApiResponse.ok(resumes.projectList(id)); }
+    @GetMapping("/api/resume-projects") public ApiResponse<List<ResumeViews.Project>> projects() { return ApiResponse.ok(resumes.confirmedProjects()); }
     @GetMapping("/api/resume-projects/{id}") public ApiResponse<ResumeViews.Project> project(@PathVariable String id) { return ApiResponse.ok(resumes.projectDetail(id)); }
     @PostMapping("/api/resumes/{id}/select-project") public ApiResponse<ResumeViews.SelectedProject> select(@PathVariable String id,@Valid @RequestBody ResumeRequests.Selection r) { return ApiResponse.ok(resumes.select(id,r)); }
 }

@@ -2,6 +2,7 @@
 [CmdletBinding()]
 param(
     [ValidateRange(1, 65535)][int]$Port = 8080,
+    [switch]$VerifyScoring,
     [switch]$CheckOnly
 )
 
@@ -69,6 +70,17 @@ try {
     Write-Output ('DeepSeek project questions and AI report evaluation configured: ' + $hasDeepSeek + '.')
     if ($CheckOnly) {
         Write-Output 'Check passed: provider=isi; credential fields=present; region=cn-shanghai.'
+        return
+    }
+    if ($VerifyScoring) {
+        $originalVerify = $env:VERIFY_FORMAL_BLIND
+        try {
+            $env:VERIFY_FORMAL_BLIND = 'true'
+            & mvn.cmd -o -f (Join-Path $projectRoot 'backend/pom.xml') '-Dtest=FormalRubricTest' test
+            if ($LASTEXITCODE -ne 0) { throw 'Formal review verification failed.' }
+        } finally {
+            $env:VERIFY_FORMAL_BLIND = $originalVerify
+        }
         return
     }
     $java = (Get-Command java -CommandType Application -ErrorAction Stop | Select-Object -First 1).Source

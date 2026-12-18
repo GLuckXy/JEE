@@ -1,4 +1,7 @@
 <script setup lang="ts">
+import { ElTable, ElTableColumn } from 'element-plus'
+import 'element-plus/es/components/table/style/css'
+import 'element-plus/es/components/table-column/style/css'
 import { onMounted, ref } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { api, showError } from '../api'
@@ -157,17 +160,17 @@ onMounted(load)
             <template #default="{ row }">{{ dateTime(row.createdAt) }}</template>
           </el-table-column>
           <el-table-column label="操作" min-width="210" align="right">
-            <template #default="{ row }">
-              <el-button link :disabled="busy" @click="inspect(row)">详情</el-button>
-              <el-button link :disabled="busy" @click="edit(row)">修改昵称</el-button>
+            <template #default="{ $index }">
+              <el-button link :disabled="busy" @click="inspect(rows[$index])">详情</el-button>
+              <el-button link :disabled="busy" @click="edit(rows[$index])">修改昵称</el-button>
               <el-button
-                v-if="row.role === 'STUDENT'"
+                v-if="rows[$index].role === 'STUDENT'"
                 link
-                :type="row.status === 'ACTIVE' ? 'danger' : 'success'"
+                :type="rows[$index].status === 'ACTIVE' ? 'danger' : 'success'"
                 :disabled="busy"
-                @click="status(row)"
+                @click="status(rows[$index])"
               >
-                {{ row.status === 'ACTIVE' ? '禁用' : '恢复' }}
+                {{ rows[$index].status === 'ACTIVE' ? '禁用' : '恢复' }}
               </el-button>
             </template>
           </el-table-column>

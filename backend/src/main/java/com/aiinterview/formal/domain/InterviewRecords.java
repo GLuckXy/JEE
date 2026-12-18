@@ -16,7 +16,8 @@ public interface InterviewRecords {
     enum Stage { INTRODUCTION, PROJECT, TECHNICAL }
 
     record CompletedInterview(UUID id, String studentId, String mode, Long roleId, String projectId,
-                              EndReason reason, long createdAt, long endedAt, int totalQuestions, List<Answer> answers) {}
+                              EndReason reason, long createdAt, long endedAt, int totalQuestions, List<Answer> answers,
+                              InterviewSession snapshot) {}
 
     record Answer(UUID turnId, Stage stage, boolean followUp, Long questionId, Long categoryId, String topic, String question,
                   List<String> referencePoints, String transcript, long usedMillis, boolean timedOut,

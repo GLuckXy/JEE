@@ -217,15 +217,15 @@ onBeforeUnmount(() => requestId++)
           <div v-else class="selection-result">
             <div class="selection-result__head" role="status">
               <h3><el-icon aria-hidden="true"><Check /></el-icon>项目已选好。</h3>
-              <p class="fine-print">正式模拟会围绕「{{ selection.snapshot.name }}」这份已确认经历展开。</p>
+              <p class="fine-print">项目深挖会围绕「{{ selection.snapshot.name }}」这份已确认经历展开。</p>
             </div>
             <div class="selection-actions">
               <el-button
                 :tag="RouterLink"
                 type="primary"
-                :to="{ path: '/formal', query: { projectId: selection.projectId } }"
+                :to="{ path: '/deep-dive', query: { projectId: selection.projectId } }"
               >
-                用该项目开始正式模拟 →
+                用该项目开始深挖 →
               </el-button>
               <el-button :icon="Download" @click="exportSnapshot">下载项目资料</el-button>
               <RouterLink class="training-next-link" to="/training">去普通训练 →</RouterLink>

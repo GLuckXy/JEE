@@ -9,51 +9,111 @@ import com.aiinterview.report.service.engine.EvaluationResult;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
-import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.jdbc.core.RowMapper;
+import org.apache.ibatis.annotations.*;
 import org.springframework.stereotype.Repository;
 
 @Repository
 public class ReportStore {
+    public record Revision(int revision,long recordedAt,String payload) {}
     public record Row(String id, String status, String rule, String summary, long generatedAt) {}
     public record Evaluation(String id, ReportInput.Answer answer, EvaluationResult score) {}
 
-    private static final String HISTORY = """
-            SELECT id AS session_id, mode, role_id, created_at, ended_at, NULL AS end_reason FROM training_session
-              WHERE owner_id = ? AND state = 'ENDED'
-            UNION ALL
-            SELECT session_id, 'FORMAL' AS mode, role_id, created_at, ended_at, end_reason FROM fi_session
-              WHERE student_id = ? AND ended_at > 0
+    public record Saved(String id, String snapshot, String score) {}
+
+    @Mapper
+    public interface Reports {
+        String HISTORY = """
+             FROM (SELECT id AS session_id,mode,role_id,created_at,ended_at,NULL AS end_reason FROM training_session
+                     WHERE owner_id=#{user} AND state='ENDED'
+                   UNION ALL
+                   SELECT s.session_id,COALESCE(c.mode,'FORMAL'),role_id,created_at,ended_at,end_reason FROM fi_session s LEFT JOIN fi_scope c ON c.session_id=s.session_id
+                     WHERE student_id=#{user} AND ended_at>0) h
             """;
+        String FILTER = " WHERE (#{mode} IS NULL OR h.mode=#{mode}) ";
+        String SCORES = """
+            SELECT e.id,e.snapshot,e.score FROM rp_answer_evaluation e JOIN rp_report r ON r.id=e.report_id
+            WHERE r.user_id=#{user}
+            """;
+        @Select("SELECT id,status,rule_snapshot,summary,generated_at FROM rp_report WHERE user_id=#{user} AND session_id=#{session}")
+        Row find(String user, String session);
+        @Select(SCORES + " AND r.id=#{report} ORDER BY e.ordinal")
+        List<Saved> evaluations(String user, String report);
+        @Select(SCORES + " AND e.id=#{id}")
+        Saved evaluation(String user, String id);
 
-    private final JdbcTemplate jdbc;
+        @Select("""
+            SELECT v.revision,v.recorded_at,v.payload FROM rp_revision v JOIN rp_report r ON r.id=v.report_id
+            WHERE r.user_id=#{user} AND r.session_id=#{session} ORDER BY v.revision
+            """)
+        List<Revision> revisions(String user,String session);
+        @Insert("INSERT INTO rp_revision(report_id,revision,recorded_at,payload) VALUES(#{report},#{revision},#{now},#{payload})")
+        void append(String report,int revision,long now,String payload);
+        @Delete("DELETE FROM rp_answer_evaluation WHERE report_id=#{id}")
+        void clearPending(String id);
+
+        @Insert("""
+            INSERT INTO rp_report (id,user_id,session_id,status,rule_snapshot,summary,generated_at)
+            VALUES (#{row.id},#{user},#{session},#{row.status},#{row.rule},#{row.summary},#{row.generatedAt})
+            """)
+        void insert(String user, String session, Row row);
+        @Update("""
+            UPDATE rp_report SET status=#{row.status},rule_snapshot=#{row.rule},summary=#{row.summary},generated_at=#{row.generatedAt}
+            WHERE id=#{row.id} AND user_id=#{user} AND status!='COMPLETED'
+            """)
+        int update(String user, Row row);
+        @Insert("""
+            <script>INSERT INTO rp_answer_evaluation (id,report_id,ordinal,snapshot,score) VALUES
+              <foreach collection="results" item="item" index="idx" separator=",">
+                (#{item.id},#{report},#{idx},#{item.snapshot},#{item.score})
+              </foreach>
+            </script>
+            """)
+        void insertResults(String report, List<Saved> results);
+        @Select("SELECT COUNT(*)" + HISTORY + FILTER)
+        long count(String user, String mode);
+        @Select("SELECT h.*,COALESCE(r.status,'PENDING') AS status " + HISTORY
+                + " LEFT JOIN rp_report r ON r.session_id=h.session_id AND r.user_id=#{user} " + FILTER
+                + " ORDER BY h.ended_at DESC,h.session_id DESC LIMIT #{size} OFFSET #{offset}")
+        List<ReportService.HistoryItem> history(String user,String mode,int size,int offset);
+        @Insert("""
+            INSERT INTO rp_retrain_link (id,user_id,report_id,answer_evaluation_id,target_session_id,created_at)
+            VALUES (#{link.id},#{user},#{report},#{link.answerId},#{link.targetSessionId},#{link.createdAt})
+            """)
+        void link(String user, String report, ReportService.RetrainLink link);
+        @Select("""
+            SELECT id,answer_evaluation_id,target_session_id,created_at FROM rp_retrain_link
+            WHERE user_id=#{user} AND report_id=#{report} ORDER BY created_at DESC,id
+            """)
+        List<ReportService.RetrainLink> links(String user,String report);
+    }
+
+    private final Reports mapper;
     private final JsonCodec json;
-    private final RowMapper<Evaluation> evaluations = (rows, index) -> new Evaluation(rows.getString("id"),
-            decode(rows.getString("snapshot"), ReportInput.Answer.class), decode(rows.getString("score"), EvaluationResult.class));
-
-    ReportStore(JdbcTemplate jdbc, JsonCodec json) {
-        this.jdbc = jdbc;
+    ReportStore(Reports mapper, JsonCodec json) {
+        this.mapper = mapper;
         this.json = json;
     }
 
+    private Evaluation decode(Saved row) {
+        return new Evaluation(row.id(), json.read(row.snapshot(), ReportInput.Answer.class), json.read(row.score(), EvaluationResult.class));
+    }
+
     public Optional<Row> find(String user, String session) {
-        return jdbc.query("SELECT id, status, rule_snapshot, summary, generated_at FROM rp_report WHERE user_id = ? AND session_id = ?",
-                (rows, index) -> new Row(rows.getString("id"), rows.getString("status"), rows.getString("rule_snapshot"),
-                        rows.getString("summary"), rows.getLong("generated_at")), user, session).stream().findFirst();
+        return Optional.ofNullable(mapper.find(user, session));
     }
 
     public List<Evaluation> evaluations(String user, String report) {
-        return jdbc.query("""
-                SELECT evaluation.id, evaluation.snapshot, evaluation.score FROM rp_answer_evaluation evaluation
-                JOIN rp_report report ON report.id = evaluation.report_id WHERE report.user_id = ? AND report.id = ? ORDER BY evaluation.ordinal
-                """, evaluations, user, report);
+        return mapper.evaluations(user, report).stream().map(this::decode).toList();
     }
 
     public Optional<Evaluation> evaluation(String user, String id) {
-        return jdbc.query("""
-                SELECT evaluation.id, evaluation.snapshot, evaluation.score FROM rp_answer_evaluation evaluation
-                JOIN rp_report report ON report.id = evaluation.report_id WHERE report.user_id = ? AND evaluation.id = ?
-                """, evaluations, user, id).stream().findFirst();
+        return Optional.ofNullable(mapper.evaluation(user, id)).map(this::decode);
+    }
+
+    public List<Revision> revisions(String user,String session) { return mapper.revisions(user,session); }
+
+    public void append(String id,int revision,String payload) {
+        mapper.append(id,revision,System.currentTimeMillis(),payload);
     }
 
     public String save(String user, String session, String status, EvaluationRules.Rule rule, ReportService.Summary summary,
@@ -64,47 +124,27 @@ public class ReportStore {
         String ruleJson = rule == null ? null : json.write(rule);
         String summaryJson = summary == null ? null : json.write(summary);
         String id = existing.map(Row::id).orElseGet(() -> UUID.randomUUID().toString());
-        if (existing.isEmpty()) {
-            jdbc.update("INSERT INTO rp_report (id, user_id, session_id, status, rule_snapshot, summary, generated_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
-                    id, user, session, status, ruleJson, summaryJson, now);
-        } else {
-            jdbc.update("UPDATE rp_report SET status = ?, rule_snapshot = ?, summary = ?, generated_at = ? WHERE id = ? AND user_id = ?",
-                    status, ruleJson, summaryJson, now, id, user);
-        }
-        for (int ordinal = 0; ordinal < results.size(); ordinal++) {
-            var evaluation = results.get(ordinal);
-            jdbc.update("INSERT INTO rp_answer_evaluation (id, report_id, ordinal, snapshot, score) VALUES (?, ?, ?, ?, ?)",
-                    evaluation.id(), id, ordinal, json.write(evaluation.answer()), evaluation.score() == null ? null : json.write(evaluation.score()));
-        }
+        var row = new Row(id, status, ruleJson, summaryJson, now);
+        if (existing.isEmpty()) mapper.insert(user, session, row);
+        else if (mapper.update(user, row) == 0) return id;
+        else mapper.clearPending(id);
+        if (!results.isEmpty()) mapper.insertResults(id, results.stream()
+                .map(e -> new Saved(e.id(), json.write(e.answer()), e.score() == null ? null : json.write(e.score()))).toList());
         return id;
     }
 
     public PageResult<ReportService.HistoryItem> history(String user, String mode, int page, int size) {
         int offset = PageResult.offset(page, size);
-        String sessions = " FROM (" + HISTORY + ") history ";
-        long total = jdbc.queryForObject("SELECT COUNT(*)" + sessions + "WHERE (? IS NULL OR history.mode = ?)",
-                Long.class, user, user, mode, mode);
-        var records = jdbc.query("SELECT history.*, report.status" + sessions + """
-                LEFT JOIN rp_report report ON report.session_id = history.session_id AND report.user_id = ?
-                WHERE (? IS NULL OR history.mode = ?) ORDER BY history.ended_at DESC, history.session_id DESC LIMIT ? OFFSET ?
-                """, (rows, index) -> new ReportService.HistoryItem(rows.getString("session_id"), rows.getString("mode"),
-                rows.getLong("role_id"), rows.getLong("created_at"), rows.getLong("ended_at"), rows.getString("end_reason"),
-                Optional.ofNullable(rows.getString("status")).orElse("PENDING")), user, user, user, mode, mode, size, offset);
-        return new PageResult<>(total, page, size, records);
+        return new PageResult<>(mapper.count(user, mode), page, size, mapper.history(user, mode, size, offset));
     }
 
     public ReportService.RetrainLink link(String user, String report, String evaluation, String target) {
         var link = new ReportService.RetrainLink(UUID.randomUUID().toString(), evaluation, target, System.currentTimeMillis());
-        jdbc.update("INSERT INTO rp_retrain_link (id, user_id, report_id, answer_evaluation_id, target_session_id, created_at) VALUES (?, ?, ?, ?, ?, ?)",
-                link.id(), user, report, evaluation, target, link.createdAt());
+        mapper.link(user, report, link);
         return link;
     }
 
     public List<ReportService.RetrainLink> links(String user, String report) {
-        return jdbc.query("SELECT * FROM rp_retrain_link WHERE user_id = ? AND report_id = ? ORDER BY created_at DESC, id",
-                (rows, index) -> new ReportService.RetrainLink(rows.getString("id"), rows.getString("answer_evaluation_id"),
-                        rows.getString("target_session_id"), rows.getLong("created_at")), user, report);
+        return mapper.links(user, report);
     }
-
-    private <T> T decode(String value, Class<T> type) { return json.read(value, type); }
 }

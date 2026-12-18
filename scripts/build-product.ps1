@@ -31,7 +31,7 @@ try {
     $archive = [IO.Compression.ZipFile]::OpenRead($jar)
     try {
         foreach ($entry in @('static/index.html', 'static/favicon.svg', 'application.yml', 'teaching/content-samples.json',
-                'schema-h2.sql', 'migrations/007_report.sql')) {
+                'schema-h2.sql', 'migrations/007_report.sql', 'migrations/011_interview_progress.sql')) {
             if (-not $archive.GetEntry("BOOT-INF/classes/$entry")) { throw "Release is missing $entry." }
         }
         if (-not $archive.GetEntry('META-INF/spring.factories')) { throw 'Release is missing test launch registration.' }
