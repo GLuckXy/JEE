@@ -74,6 +74,20 @@ class PlatformIntegrationTest {
         properties.add("spring.sql.init.mode", () -> "never");
     }
 
+    /** 验证四岗核心题和元数据一起导入，重复安装不新增题目。 */
+    @Test void importsExpandedCoreBankOnce() throws Exception {
+        var admin = actor(true);
+        String endpoint = "/api/admin/content/core-question-bank";
+        var imported = good(post(endpoint), admin, null);
+        assertThat(imported.path("jobs").asInt()).isEqualTo(4);
+        assertThat(imported.path("questions").asInt()).isEqualTo(48);
+        assertThat(imported.path("metadata").asInt()).isEqualTo(48);
+        var repeat = good(post(endpoint), admin, null);
+        assertThat(repeat.path("skippedJobs").asInt()).isEqualTo(4);
+        assertThat(repeat.path("questions").asInt()).isZero();
+    }
+
+    /** 验证教学库导入 46 道题、保留已有岗位并向学生隐藏答案。 */
     @Test void teachingContentIsOptInDoesNotOverwriteAndPublishesDemos() throws Exception {
         var student = actor(false);
         var admin = actor(true);
@@ -88,7 +102,7 @@ class PlatformIntegrationTest {
         var imported = good(post(endpoint), admin, null);
         assertThat(imported.path("jobs").asInt()).isEqualTo(4);
         assertThat(imported.path("categories").asInt()).isEqualTo(18);
-        assertThat(imported.path("questions").asInt()).isEqualTo(22);
+        assertThat(imported.path("questions").asInt()).isEqualTo(46);
         assertThat(imported.path("publishedDemos").asInt()).isEqualTo(4);
         var repeat = good(post(endpoint), admin, null);
         assertThat(repeat.path("jobs").asInt()).isZero();
@@ -99,7 +113,7 @@ class PlatformIntegrationTest {
         assertThat(publicJobs.path("total").asInt()).isEqualTo(1);
         String jobId = publicJobs.at("/records/0/id").asText();
         var questions = good(get("/api/training/questions").param("roleId", jobId), student, null);
-        assertThat(questions).hasSize(6);
+        assertThat(questions).hasSize(12);
         for (var question : questions) assertThat(question.has("referencePoints")).isFalse();
         var demos = good(get("/api/content/demos").param("jobId", jobId), student, null);
         assertThat(demos.path("total").asInt()).isEqualTo(1);

@@ -30,7 +30,7 @@ try{
   await expect(admin.getByRole('heading',{name:'内容与评价规则',exact:true})).toBeVisible()
   await admin.getByRole('button',{name:'导入测试题库',exact:true}).click()
   await admin.getByRole('button',{name:'导入并发布',exact:true}).click()
-  await expect(admin.getByText(/已导入 4 个岗位、18 个分类和 22 道题/)).toBeVisible()
+  await expect(admin.getByText(/已导入 4 个岗位、18 个分类和 46 道题/)).toBeVisible()
   await expect(admin.getByText('【测试】Java 后端',{exact:true})).toBeVisible()
   await admin.getByRole('button',{name:'导入测试题库',exact:true}).click()
   await admin.getByRole('button',{name:'导入并发布',exact:true}).click()

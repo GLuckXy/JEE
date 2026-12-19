@@ -31,7 +31,9 @@ pwsh -NoProfile -File scripts/start-local.ps1 -Product
 
 发布包为 `backend/target/mianxu-product.jar`。启动脚本监听 `127.0.0.1`，从 `backend/config/local/application.yml` 或启动环境加载已迁移的 MySQL 数据库凭据。
 
-打开 `http://127.0.0.1:8080/`，管理员进入「内容与评价规则 → 岗位」。可以导入基础教学题库，也可以导入四岗位核心题库。核心题库会新增 Java 后端、Web 前端、软件测试和网络工程四个岗位、24 道题、专题知识片段，以及每道题的参考回答、评分点、追问模板、简历变量和资料来源；同名岗位跳过且不覆盖已有内容。导入后的题目可用于普通训练、专项训练和正式模拟。服务不会在启动时自动导入数据。
+打开 `http://127.0.0.1:8080/`，管理员进入「内容与评价规则 → 岗位」，点击「导入测试题库」可安装 4 个测试岗位、18 个分类、46 道题和 4 份示范。管理员也可以通过 `POST /api/admin/content/core-question-bank` 导入四岗位核心题库，包含 48 道题及配套的知识片段、参考答案、评分点、追问和来源。两个入口均跳过同名岗位，不覆盖已有内容。已经导入旧版的环境可在「题库」中按岗位手动新增缺少的题目，或在全新测试库中验证完整导入。
+
+核心库 1.1.0 为 Java 后端、Web 前端、软件测试和网络工程各增加 6 题（各岗位编号 07–12）。教学库同步收录这 24 道新题，保留原有分类和演示。选题参考 [JavaGuide](https://interview.javaguide.cn/java/java-concurrent.html)、[Front End Interview Handbook](https://www.frontendinterviewhandbook.com/javascript-questions)、[QA Interview Questions](https://github.com/ankowals/qa-interview-questions) 和 [Interview Prep 网络专题](https://github.com/Nabagata/interview-prep)。新增场景、答案、评分点和追问独立编写，技术依据见[核心库资料目录](backend/src/main/resources/teaching/four-role-core-bank.json)。
 
 ## 原模块交接
 
