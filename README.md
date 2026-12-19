@@ -33,6 +33,8 @@ pwsh -NoProfile -File scripts/start-local.ps1 -Product
 
 打开 `http://127.0.0.1:8080/`，管理员进入「内容与评价规则 → 岗位」，点击「导入测试题库」可安装 4 个测试岗位、18 个分类、46 道题和 4 份示范。管理员也可以通过 `POST /api/admin/content/core-question-bank` 导入四岗位核心题库，包含 48 道题及配套的知识片段、参考答案、评分点、追问和来源。两个入口均跳过同名岗位，不覆盖已有内容。已经导入旧版的环境可在「题库」中按岗位手动新增缺少的题目，或在全新测试库中验证完整导入。
 
+提交回答并获得反馈后，展开「知识点解析」可查看原理、举例、常见误区和自测问题，报告的「逐题回顾」也提供同一入口。两套库共 70 个不同题干，解析统一维护在 [question-explanations.json](backend/src/main/resources/teaching/question-explanations.json)。后端按作答时的完整题干读取当前解析，已有题无需重新导入。自定义题或改写后的题干需添加对应解析才能显示。解析不参与评分。
+
 核心库 1.1.0 为 Java 后端、Web 前端、软件测试和网络工程各增加 6 题（各岗位编号 07–12）。教学库同步收录这 24 道新题，保留原有分类和演示。选题参考 [JavaGuide](https://interview.javaguide.cn/java/java-concurrent.html)、[Front End Interview Handbook](https://www.frontendinterviewhandbook.com/javascript-questions)、[QA Interview Questions](https://github.com/ankowals/qa-interview-questions) 和 [Interview Prep 网络专题](https://github.com/Nabagata/interview-prep)。新增场景、答案、评分点和追问独立编写，技术依据见[核心库资料目录](backend/src/main/resources/teaching/four-role-core-bank.json)。
 
 ## 原模块交接

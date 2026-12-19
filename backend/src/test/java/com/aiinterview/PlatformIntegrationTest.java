@@ -114,7 +114,10 @@ class PlatformIntegrationTest {
         String jobId = publicJobs.at("/records/0/id").asText();
         var questions = good(get("/api/training/questions").param("roleId", jobId), student, null);
         assertThat(questions).hasSize(12);
-        for (var question : questions) assertThat(question.has("referencePoints")).isFalse();
+        for (var question : questions) {
+            assertThat(question.has("referencePoints")).isFalse();
+            assertThat(question.has("explanation")).isFalse();
+        }
         var demos = good(get("/api/content/demos").param("jobId", jobId), student, null);
         assertThat(demos.path("total").asInt()).isEqualTo(1);
         var publicDemo = good(get("/api/content/demos/{id}", demos.at("/records/0/id").asLong()), student, null);

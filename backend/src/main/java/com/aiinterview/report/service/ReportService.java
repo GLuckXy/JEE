@@ -1,5 +1,7 @@
 package com.aiinterview.report.service;
 
+import com.aiinterview.content.service.QuestionExplanations;
+
 import com.aiinterview.common.BusinessException;
 import com.aiinterview.common.JsonCodec;
 import com.aiinterview.common.PageResult;
@@ -33,7 +35,8 @@ public class ReportService {
     public record Summary(Number totalScore, JsonNode dimensionScores, String summary, String weaknessTags, String suggestions, int answeredCount) {}
     public record AnswerView(String id, String sourceId, Long questionId, Long categoryId, String topic, String stage, boolean followUp,
                              int position, int round, String question, List<String> referencePoints, String text, String audioId,
-                             long effectiveMs, boolean timedOut, String status, SpeechRhythm rhythm, EvaluationResult evaluation) {}
+                             long effectiveMs, boolean timedOut, String status, SpeechRhythm rhythm, EvaluationResult evaluation,
+                             QuestionExplanations.Explanation explanation) {}
     public record RetrainLink(String id, String answerId, String targetSessionId, long createdAt) {}
     public record Detail(String id, String sessionId, String mode, Long roleId, String projectId, long createdAt, long endedAt,
                          long effectiveMs, String endReason, int questionCount, String status, long generatedAt, Summary summary,
@@ -57,9 +60,13 @@ public class ReportService {
     private final TransactionTemplate transactions;
     private final List<ReentrantLock> locks = IntStream.range(0, 64).mapToObj(index -> new ReentrantLock()).toList();
 
-    public ReportService(FormalReview formal, ReportInputFacade inputs, ReportStore store, EvaluationRules rules, JsonCodec json, RuleBasedEvaluator ruleEvaluator,
+    private final QuestionExplanations explanations;
+
+    /** 注入报告生成依赖及逐题回顾使用的解析。 */
+    public ReportService(QuestionExplanations explanations, FormalReview formal, ReportInputFacade inputs, ReportStore store, EvaluationRules rules, JsonCodec json, RuleBasedEvaluator ruleEvaluator,
                          AiEvaluationClient ai, ReportAggregator aggregator, DimensionWeightParser weights, TrainingService training,
                          com.aiinterview.logging.service.OperationLogService logs, PlatformTransactionManager manager) {
+        this.explanations = explanations;
         this.formal = formal;
         this.inputs = inputs;
         this.store = store;
@@ -234,10 +241,12 @@ public class ReportService {
                 aggregate.getWeaknessTags(), aggregate.getSuggestions(), latest.size());
     }
 
+    /** 仅为已作答的题目补充解析，未作答题继续隐藏参考内容。 */
     private AnswerView answerView(ReportStore.Evaluation item) {
         var answer = item.answer();
         return new AnswerView(item.id(), answer.id(), answer.questionId(), answer.categoryId(), answer.topic(), answer.stage(),
                 answer.followUp(), answer.position(), answer.round(), answer.question(), answer.answered() ? answer.referencePoints() : List.of(),
-                answer.text(), answer.audioId(), answer.effectiveMs(), answer.timedOut(), answer.status(), answer.rhythm(), item.score());
+                answer.text(), answer.audioId(), answer.effectiveMs(), answer.timedOut(), answer.status(), answer.rhythm(), item.score(),
+                answer.answered() ? explanations.find(answer.question()) : null);
     }
 }

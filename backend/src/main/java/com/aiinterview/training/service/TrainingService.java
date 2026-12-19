@@ -1,5 +1,7 @@
 package com.aiinterview.training.service;
 
+import com.aiinterview.content.service.QuestionExplanations;
+
 import com.aiinterview.report.domain.ReportInput;
 import com.aiinterview.report.domain.SessionCompleted;
 import com.aiinterview.training.persistence.AnswerMapper;
@@ -32,10 +34,14 @@ public class TrainingService {
     private final ApplicationEventPublisher events;
     private final com.aiinterview.logging.service.OperationLogService logs;
 
-    TrainingService(SessionMapper sessions, AnswerMapper answers, QuestionBank bank, QuestionSelection selection,
+    private final QuestionExplanations explanations;
+
+    /** 注入训练依赖及仅供作答后查看的题目解析。 */
+    TrainingService(QuestionExplanations explanations, SessionMapper sessions, AnswerMapper answers, QuestionBank bank, QuestionSelection selection,
                     ObjectMapper json, VoiceService voice,
                     @Value("${training.evaluation-timeout-ms}") long evaluationTimeout, ApplicationEventPublisher events,
                     com.aiinterview.logging.service.OperationLogService logs) {
+        this.explanations = explanations;
         this.sessions = sessions;
         this.answers = answers;
         this.bank = bank;
@@ -374,12 +380,14 @@ public class TrainingService {
         return answerView(questions(s).get(a.position), a);
     }
 
+    /** 仅在已有反馈时附上解析，保持评分输入和会话快照不变。 */
     private AnswerView answerView(Question q, Answer a) {
         var feedback = a.feedbackJson == null ? null : decode(a.feedbackJson, new TypeReference<AnswerEvaluator.Feedback>() {});
         boolean expired = "RUNNING".equals(a.evaluationState) && now() - a.evaluationStartedAt >= evaluationTimeout + 2000;
         return new AnswerView(a.id, a.sessionId, a.questionId, q.title(), q.prompt(), a.position, a.roundNumber,
                 a.answerText, a.audioId, a.effectiveMs, expired ? "FAILED" : a.evaluationState, feedback,
-                expired ? "上次评价已超时，可按原回答重试" : a.failureReason, a.createdAt);
+                expired ? "上次评价已超时，可按原回答重试" : a.failureReason, a.createdAt,
+                feedback == null ? null : explanations.find(q.prompt()));
     }
 
     private List<Question> questions(Session s) {

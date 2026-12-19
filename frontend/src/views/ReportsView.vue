@@ -3,6 +3,7 @@ import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
 import { moduleRequest, showError } from '../api'
 import type { Page } from '../types'
+import QuestionExplanation from '../components/QuestionExplanation.vue'
 import PrivateAudio from '../components/PrivateAudio.vue'
 import SegmentedControl from '../components/SegmentedControl.vue'
 
@@ -30,6 +31,7 @@ type Answer = {
   round: number
   question: string
   referencePoints: string[]
+  explanation?: { principle: string; example: string; pitfall: string; practice: string } | null
   text: string | null
   audioId: string | null
   effectiveMs: number
@@ -435,6 +437,7 @@ onBeforeUnmount(() => {
 
             <template v-if="answer.evaluation">
               <p class="report-answer__suggestion">{{ answer.evaluation.suggestions }}</p>
+              <QuestionExplanation v-if="answer.explanation" :explanation="answer.explanation" />
               <details v-if="answer.referencePoints.length" class="report-ref-points">
                 <summary>参考要点</summary>
                 <ul>

@@ -1,6 +1,7 @@
 <script setup>
 import { ElButton } from 'element-plus'
 import { audioPath, duration } from './api'
+import QuestionExplanation from '../../components/QuestionExplanation.vue'
 import PrivateAudio from '../../components/PrivateAudio.vue'
 
 defineProps({ answer: { type: Object, required: true }, evaluating: Boolean })
@@ -30,6 +31,7 @@ defineEmits(['evaluate'])
           <ul>
             <li v-for="item in answer.feedback.referencePoints" :key="item">{{ item }}</li>
           </ul>
+          <QuestionExplanation v-if="answer.explanation" :explanation="answer.explanation" />
         </dd>
         <dt>已覆盖内容</dt>
         <dd class="feedback-tags">
