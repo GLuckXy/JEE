@@ -38,6 +38,9 @@ public class ReportController {
     @PostMapping("/sessions/{id}/generate")
     public ApiResponse<?> generate(@PathVariable String id) { return ApiResponse.ok(reports.generate(owner(), id)); }
 
+    @PostMapping("/sessions/{id}/regrade")
+    public ApiResponse<?> regrade(@PathVariable String id) { return ApiResponse.ok(reports.generate(owner(),id,true)); }
+
     @GetMapping("/evaluations/{id}")
     public ApiResponse<?> evaluation(@PathVariable String id) { return ApiResponse.ok(reports.evaluation(owner(), id)); }
 

@@ -27,6 +27,9 @@ public final class DeepSeekClient implements ModelClient {
     }
 
     @Override
+    public String modelName() { return model; }
+
+    @Override
     public boolean available() {
         return !key.isBlank() && !model.isBlank();
     }
@@ -39,7 +42,8 @@ public final class DeepSeekClient implements ModelClient {
         try {
             String body = json.writeValueAsString(Map.of(
                     "model", model,
-                    "max_tokens", 2048,
+                    "max_tokens", 4096,
+                    "temperature", 0,
                     "response_format", Map.of("type", "json_object"),
                     "messages", List.of(Map.of("role", "system", "content", systemPrompt + "\n仅输出 JSON。"),
                             Map.of("role", "user", "content", input.toString()))));

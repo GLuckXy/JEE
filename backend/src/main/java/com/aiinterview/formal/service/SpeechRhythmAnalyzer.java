@@ -20,7 +20,7 @@ public final class SpeechRhythmAnalyzer {
     private static final int FRAME_MILLIS = 20;
     private static final int LONG_PAUSE_MILLIS = 1_500;
     private static final int BRIDGED_GAP_MILLIS = 180;
-    private static final Pattern FILLERS = Pattern.compile("嗯+|呃+|额+|啊+|唔+|那个");
+    private static final Pattern FILLERS = Pattern.compile("嗯+|呃+|唔+|(?<![\\p{L}\\p{N}])(?:额+|啊+|那个)(?![\\p{L}\\p{N}])");
 
     public SpeechRhythm analyze(byte[] audio, String mediaType, long questionShownAt, long recordingStartedAt,
                                 String transcript) {
@@ -68,9 +68,9 @@ public final class SpeechRhythmAnalyzer {
                 ? recordingStartedAt - questionShownAt : 0;
         long questionToSpeechMs = beforeRecording + frameStart(firstVoice, samplesPerFrame, wav.sampleRate);
         int fillerCount = fillers(transcript);
-        int score = score(questionToSpeechMs, recordingMs, effectiveSpeechMs, pauses, fillerCount);
+        int score = score(questionToSpeechMs - beforeRecording, recordingMs, effectiveSpeechMs, pauses, fillerCount);
         return new SpeechRhythm(true, questionToSpeechMs, recordingMs, effectiveSpeechMs, silenceMs, pauses,
-                fillerCount, score, advice(questionToSpeechMs, recordingMs, effectiveSpeechMs, pauses, fillerCount), List.of());
+                fillerCount, score, advice(questionToSpeechMs - beforeRecording, recordingMs, effectiveSpeechMs, pauses, fillerCount), List.of());
     }
 
     private List<SpeechRhythm.Pause> pauses(boolean[] voiced, int samplesPerFrame, int totalSamples, int sampleRate) {

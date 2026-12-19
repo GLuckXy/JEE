@@ -121,9 +121,12 @@ public class TrainingService {
 
     @Transactional
     public Progress retrainFromReport(String owner, Long roleId, Long categoryId, Long sourceQuestionId) {
-        var similar = bank.questions(roleId).stream().filter(question -> question.categoryId().equals(categoryId)
+        var available = bank.questions(roleId);
+        var similar = available.stream().filter(question -> question.categoryId().equals(categoryId)
                 && !question.id().equals(sourceQuestionId)).limit(5).toList();
-        if (similar.isEmpty()) throw invalid("该类别暂无可供复练的其他启用题目");
+        if (similar.isEmpty()) similar = available.stream().filter(q -> q.id().equals(sourceQuestionId)
+                && q.categoryId().equals(categoryId)).toList();
+        if (similar.isEmpty()) throw invalid("原题和同类题均已停用，请选择其他分类");
         return create(owner, new Create("SPECIAL", roleId, similar.stream().map(Question::id).toList(), similar.getFirst().topic(), null, null));
     }
 

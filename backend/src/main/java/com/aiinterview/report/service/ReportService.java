@@ -31,16 +31,20 @@ import org.springframework.transaction.support.TransactionTemplate;
 @Service
 public class ReportService {
     public record HistoryItem(String sessionId, String mode, Long roleId, long createdAt, long endedAt, String endReason, String status) {}
-    public record Summary(Integer totalScore, JsonNode dimensionScores, String summary, String weaknessTags, String suggestions, int answeredCount) {}
+    public record Summary(Number totalScore, JsonNode dimensionScores, String summary, String weaknessTags, String suggestions, int answeredCount) {}
     public record AnswerView(String id, String sourceId, Long questionId, Long categoryId, String topic, String stage, boolean followUp,
                              int position, int round, String question, List<String> referencePoints, String text, String audioId,
                              long effectiveMs, boolean timedOut, String status, SpeechRhythm rhythm, EvaluationResult evaluation) {}
     public record RetrainLink(String id, String answerId, String targetSessionId, long createdAt) {}
     public record Detail(String id, String sessionId, String mode, Long roleId, String projectId, long createdAt, long endedAt,
                          long effectiveMs, String endReason, int questionCount, String status, long generatedAt, Summary summary,
-                         String failureReason, EvaluationRules.Rule rule, List<AnswerView> answers, List<RetrainLink> retrainLinks) {}
+                         String failureReason, EvaluationRules.Rule rule, List<AnswerView> answers, List<RetrainLink> retrainLinks,
+                         List<Edition> editions) {}
+    public record Edition(int revision, long recordedAt, String version, List<FormalRubric.Mark> marks,
+                          FormalRubric.Scores scores, String problem) {}
 
     private static final Logger log = LoggerFactory.getLogger(ReportService.class);
+    private final FormalReview formal;
     private final ReportInputFacade inputs;
     private final ReportStore store;
     private final EvaluationRules rules;
@@ -54,9 +58,10 @@ public class ReportService {
     private final TransactionTemplate transactions;
     private final List<ReentrantLock> locks = IntStream.range(0, 64).mapToObj(index -> new ReentrantLock()).toList();
 
-    public ReportService(ReportInputFacade inputs, ReportStore store, EvaluationRules rules, JsonCodec json, RuleBasedEvaluator ruleEvaluator,
+    public ReportService(FormalReview formal, ReportInputFacade inputs, ReportStore store, EvaluationRules rules, JsonCodec json, RuleBasedEvaluator ruleEvaluator,
                          AiEvaluationClient ai, ReportAggregator aggregator, DimensionWeightParser weights, TrainingService training,
                          com.aiinterview.logging.service.OperationLogService logs, PlatformTransactionManager manager) {
+        this.formal = formal;
         this.inputs = inputs;
         this.store = store;
         this.rules = rules;
@@ -81,16 +86,24 @@ public class ReportService {
     }
 
     public Detail generate(String user, String session) {
+        return generate(user,session,false);
+    }
+
+    public Detail generate(String user, String session, boolean regrade) {
         var input = inputs.requireCompleted(user, session);
         var lock = locks.get(Math.floorMod(session.hashCode(), locks.size()));
         lock.lock();
         try {
+            if ("FORMAL".equals(input.mode())) {
+                generateFormal(user,input,regrade);
+                return detail(user,input);
+            }
+            if (regrade) throw BusinessException.bad("INVALID_REQUEST","仅支持正式面试重评");
             if (store.find(user, session).filter(row -> "COMPLETED".equals(row.status())).isEmpty()) {
                 try {
                     var rule = rules.resolve(input.mode());
                     var dimensionWeights = weights.parse(rule.weights().toString());
-                    boolean formal = "FORMAL".equals(input.mode());
-                    var results = input.answers().stream().map(answer -> evaluate(answer, dimensionWeights, formal)).toList();
+                    var results = formal.parallel(input.answers(), answer -> evaluate(answer, dimensionWeights, false));
                     var summary = summarize(input, results, dimensionWeights);
                     transactions.executeWithoutResult(transaction -> store.save(user, session, "COMPLETED", rule, summary, results));
                     logs.record(user, "REPORT_GENERATE", session, null);
@@ -105,6 +118,57 @@ public class ReportService {
         }
     }
 
+    private List<Edition> editions(String user,String session) {
+        return store.revisions(user,session).stream().map(v -> {
+            var review=json.read(v.payload(),FormalReview.Review.class);
+            return new Edition(v.revision(),v.recordedAt(),review.version(),review.marks(),review.scores(),review.problem());
+        }).toList();
+    }
+
+    private void generateFormal(String user,ReportInput input,boolean regrade) {
+        String session=input.sessionId();
+        var old=store.find(user,session).orElse(null);
+        boolean completed=old!=null && "COMPLETED".equals(old.status());
+        if (completed && !regrade) return;
+        var revisions=store.revisions(user,session);
+        if (regrade && (!completed || revisions.isEmpty())) throw BusinessException.conflict("REPORT_NOT_READY","仅可重评已完成的新版报告");
+        var previous=revisions.isEmpty()?null:json.read(revisions.getLast().payload(),FormalReview.Review.class);
+        // Compare every explicit regrade against the published edition, including after a failed retry.
+        if (completed && (previous==null || previous.problem()==null || !previous.problem().contains("人工"))) {
+            previous=revisions.stream().map(v -> json.read(v.payload(),FormalReview.Review.class))
+                    .filter(review -> review.scores()!=null).findFirst().orElse(previous);
+        }
+        if (previous!=null && previous.problem()!=null && previous.problem().contains("人工"))
+            throw BusinessException.conflict("REVIEW_REQUIRED","存在未解决的判定冲突，请先核对原话");
+        var paper=inputs.snapshot(user,session);
+        var review=formal.evaluate(input,paper,previous,regrade);
+        var scores=review.scores();
+        var rule=new EvaluationRules.Rule(null,"正式评分 V0.2","FORMAL",json.tree(json.write(FormalRubric.WEIGHTS)),true,true,0);
+        var results=new ArrayList<ReportStore.Evaluation>();
+        for (var answer:input.answers()) {
+            EvaluationResult score=null;
+            var marks=review.marks().stream().filter(m -> m.group()==answer.position()).toList();
+            if (scores!=null && !answer.followUp() && !marks.isEmpty()) {
+                var met=marks.stream().filter(m -> "met".equals(m.finding().verdict())).map(m -> m.criterion().label()).toList();
+                var gaps=marks.stream().filter(m -> !"met".equals(m.finding().verdict())).map(m -> m.finding().reason()).distinct().toList();
+                int value=(int)Math.round(marks.stream().mapToInt(m -> FormalRubric.halfSteps(m.finding().verdict())).average().orElseThrow()*50);
+                score=EvaluationResult.builder().source("FORMAL_02").totalScore(value).coveredPoints(String.join("；",met))
+                        .missingPoints(String.join("；",gaps)).suggestions(gaps.isEmpty()?"继续保持具体、有依据的回答。":gaps.getFirst()).build();
+            }
+            results.add(new ReportStore.Evaluation(UUID.randomUUID().toString(),answer,score));
+        }
+        String gaps=review.marks().stream().filter(m -> !"met".equals(m.finding().verdict()))
+                .map(m -> m.criterion().label()).distinct().limit(3).collect(java.util.stream.Collectors.joining("；"));
+        var summary=new Summary(scores==null?null:scores.total(),json.tree(scores==null?"{}":json.write(scores.dimensions())),
+                scores==null?review.problem():"五组问答合并追问后按固定权重计算，语音节奏单独反馈。",gaps,
+                gaps.isEmpty()?"":("建议复练："+gaps),(int)input.answers().stream().filter(ReportInput.Answer::answered).count());
+        transactions.executeWithoutResult(tx -> {
+            String id=completed?old.id():store.save(user,session,scores==null?"REVIEW":"COMPLETED",rule,summary,results);
+            store.append(id,revisions.size()+1,json.write(review));
+        });
+        logs.record(user,regrade?"REPORT_REGRADE":"REPORT_GENERATE",session,null);
+    }
+
     public Detail detail(String user, String session) {
         return detail(user, inputs.requireCompleted(user, session));
     }
@@ -114,7 +178,7 @@ public class ReportService {
     }
 
     public PageResult<HistoryItem> history(String user, String mode, int page, int size) {
-        if (mode != null && !List.of("NORMAL", "SPECIAL", "FORMAL").contains(mode))
+        if (mode != null && !List.of("NORMAL", "SPECIAL", "FORMAL", "DEEP_DIVE").contains(mode))
             throw BusinessException.bad("INVALID_REQUEST", "训练类型无效");
         return store.history(user, mode, page, size);
     }
@@ -141,7 +205,8 @@ public class ReportService {
                 row != null && "FAILED".equals(row.status()) ? "报告暂未生成，你的作答已保存，可重试。" : null,
                 row == null ? null : json.read(row.rule(), EvaluationRules.Rule.class),
                 row == null ? List.of() : store.evaluations(user, row.id()).stream().map(this::answerView).toList(),
-                row == null ? List.of() : store.links(user, row.id()));
+                row == null ? List.of() : store.links(user, row.id()),
+                row == null || !"FORMAL".equals(input.mode()) ? List.of() : editions(user,input.sessionId()));
     }
 
     private ReportStore.Evaluation evaluate(ReportInput.Answer answer, DimensionWeights weights, boolean formal) {

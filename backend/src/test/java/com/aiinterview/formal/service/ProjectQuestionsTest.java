@@ -85,6 +85,37 @@ class ProjectQuestionsTest {
         assertThat(questions.technicalFollowUp(role, technical, List.of(), List.of(), history, 2, 30_000, "direct")).isEmpty();
     }
 
+    @Test
+    void skipsFollowUpForCommonRecognitionsOfNotKnowing() {
+        var role = new InterviewCatalog.Role(1L, "Java 后端", List.of("Java"));
+        var technical = new InterviewCatalog.TechnicalQuestion(2L, 3L, "事务", "什么是事务？", List.of("原子性"), "技术题");
+        var project = new InterviewCatalog.ConfirmedProject("p1", "在线选课系统", "负责选课接口", List.of("Java"), "实现选课功能");
+        for (String answer : List.of("我不知道。", "嗯，我不知道怎么回答", "这个问题我暂时没思路", "回答不上来，下一题吧")) {
+            var model = new CapturingModel();
+            var questions = new ProjectQuestions(model, json);
+            var history = List.of(new ProjectDeepDive.Exchange("题目", answer));
+
+            assertThat(questions.technicalFollowUp(role, technical, List.of(), List.of(), history, 0, 30_000, "direct"))
+                    .as("technical answer: %s", answer).isEmpty();
+            assertThat(questions.followUp(role, project, history, List.of(), 0, 30_000, "direct"))
+                    .as("project answer: %s", answer).isEmpty();
+            assertThat(model.input).isNull();
+        }
+    }
+
+    @Test
+    void doesNotTreatAnAnswerWithSomeTechnicalReasoningAsAnEmptyAnswer() {
+        var model = new CapturingModel();
+        var questions = new ProjectQuestions(model, json);
+        var role = new InterviewCatalog.Role(1L, "Java 后端", List.of("Java"));
+        var technical = new InterviewCatalog.TechnicalQuestion(2L, 3L, "事务", "什么是事务？", List.of("原子性"), "技术题");
+        var history = List.of(new ProjectDeepDive.Exchange("什么是事务？", "我不知道完整原因，但我觉得可能和线程调度有关。"));
+
+        assertThat(questions.technicalFollowUp(role, technical, List.of(), List.of(), history, 0, 30_000, "direct"))
+                .isPresent();
+        assertThat(model.input).isNotNull();
+    }
+
     private static final class CapturingModel implements ModelClient {
         private JsonNode input;
         private String system;

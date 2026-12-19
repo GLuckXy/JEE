@@ -32,6 +32,14 @@ class SqlInterviewStoreLocalAudioTest {
     }
 
     private void verifyLocalAudio(JdbcTemplate jdbc, ObjectMapper json) {
+        var source = jdbc.getDataSource();
+        var manager = new org.springframework.jdbc.datasource.DataSourceTransactionManager(source);
+        var environment = new org.apache.ibatis.mapping.Environment("test",
+                new org.mybatis.spring.transaction.SpringManagedTransactionFactory(), source);
+        var config = new org.apache.ibatis.session.Configuration(environment);
+        config.addMapper(InterviewMapper.class);
+        var mapper = new org.mybatis.spring.SqlSessionTemplate(new org.apache.ibatis.session.SqlSessionFactoryBuilder()
+                .build(config)).getMapper(InterviewMapper.class);
         var session = new InterviewSession();
         session.id = UUID.randomUUID();
         session.studentId = UUID.randomUUID().toString();
@@ -42,7 +50,7 @@ class SqlInterviewStoreLocalAudioTest {
                 VALUES (?, 'audiotest', 'placeholder', 'STUDENT', 'ACTIVE', 'Test', ?, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
                 """, session.studentId, session.studentId);
 
-        var store = new SqlInterviewStore(jdbc.getDataSource(), json, (owner, id) -> {}, files);
+        var store = new SqlInterviewStore(mapper, manager, json, (owner, id) -> {}, files);
         store.insert(session);
         var turn = UUID.randomUUID();
         byte[] recording = "RIFFtestWAVE".getBytes(StandardCharsets.US_ASCII);
@@ -56,7 +64,7 @@ class SqlInterviewStoreLocalAudioTest {
         assertThat(new String(stored, StandardCharsets.US_ASCII)).startsWith("local:");
         assertThat(store.audio(session.studentId, session.id, turn).orElseThrow().bytes()).isEqualTo(recording);
         assertThat(store.audio(UUID.randomUUID().toString(), session.id, turn)).isEmpty();
-        var otherDevice = new SqlInterviewStore(jdbc.getDataSource(), json, (owner, id) -> {}, files.resolve("other-device"));
+        var otherDevice = new SqlInterviewStore(mapper, manager, json, (owner, id) -> {}, files.resolve("other-device"));
         assertThat(otherDevice.audio(session.studentId, session.id, turn)).isEmpty();
     }
 }

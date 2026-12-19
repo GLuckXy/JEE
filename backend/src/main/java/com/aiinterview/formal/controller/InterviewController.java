@@ -28,6 +28,11 @@ final class InterviewController {
         this.access = access;
     }
 
+    @GetMapping("/opening")
+    InterviewService.Opening opening(HttpServletRequest request, @RequestParam Long roleId, @RequestParam String resumeId) {
+        return service.opening(student(request),roleId,resumeId);
+    }
+
     @GetMapping("/options")
     InterviewService.Options options(HttpServletRequest request) {
         return service.options(student(request));

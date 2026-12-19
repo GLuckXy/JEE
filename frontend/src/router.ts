@@ -16,6 +16,7 @@ export const router = createRouter({
     { path: '/training/:id', component: () => import('./modules/training/TrainingSession.vue'), props: { mode: 'NORMAL' }, meta: { student: true, navigationPath: '/training' } },
     { path: '/practice', component: () => import('./modules/training/TrainingHome.vue'), props: { mode: 'SPECIAL' }, meta: { student: true, navigationPath: '/training' } },
     { path: '/practice/:id', component: () => import('./modules/training/TrainingSession.vue'), props: { mode: 'SPECIAL' }, meta: { student: true, navigationPath: '/training' } },
+    { path: '/deep-dive', component: () => import('./modules/formal/FormalInterview.vue'), meta: { student: true } },
     { path: '/formal', component: () => import('./modules/formal/FormalInterview.vue'), meta: { student: true } },
     { path: '/growth', component: () => import('./views/GrowthView.vue'), meta: { student: true } },
     { path: '/archive', component: () => import('./views/ArchiveView.vue'), meta: { student: true } },

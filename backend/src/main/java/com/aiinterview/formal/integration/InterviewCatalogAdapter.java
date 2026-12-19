@@ -47,8 +47,8 @@ public class InterviewCatalogAdapter implements InterviewCatalog {
 
     @Override public List<ProjectOption> confirmedProjects(String studentId) {
         requireOwner(studentId);
-        return resumes.listConfirmedResumes().stream().flatMap(resume -> resumes.listConfirmedProjects(resume.id()).stream()
-                .map(project -> new ProjectOption(project.id(), project.name(), resume.id()))).toList();
+        return resumes.listConfirmedProjects().stream()
+                .map(project -> new ProjectOption(project.id(), project.name(), project.resumeId())).toList();
     }
 
     @Override public List<ResumeOption> confirmedResumes(String studentId) {

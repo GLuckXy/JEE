@@ -176,6 +176,15 @@ class PlatformIntegrationTest {
 
         String answerId = report.at("/answers/1/id").asText();
         send(get("/api/reports/evaluations/{id}", answerId), other, null).andExpect(status().isNotFound());
+        var stats=good(get("/api/reports/progress?page=1&archive=true"),student,null);
+        assertThat(stats.at("/0/sessionId").asText()).isEqualTo(id);
+        assertThat(stats.at("/0/answers")).hasSize(2);
+        assertThat(good(get("/api/training/counts").param("roleId",String.valueOf(content.job())),student,null).at("/0/attempts").asInt()).isEqualTo(2);
+        assertThat(good(get("/api/reports/progress?page=1"),other,null)).isEmpty();
+        String mark="/api/reports/archive/weak-"+answerId+"?mastered=true";
+        assertThat(good(post(mark),student,null)).hasSize(1);
+        assertThat(good(post(mark),student,null)).hasSize(1);
+        send(post(mark),other,null).andExpect(status().isNotFound());
         var link = good(post(reportPath + "/retrain"), student, Map.of("answerId", answerId));
         var targetPath = "/api/training/sessions/" + link.path("targetSessionId").asText();
         var target = good(get(targetPath), student, null);
@@ -183,7 +192,26 @@ class PlatformIntegrationTest {
         assertThat(target.at("/question/id").asLong()).isEqualTo(content.similar());
         good(post(targetPath + "/pause"), student, Map.of("position", 0, "roundNumber", 1, "text", "专项草稿"));
         assertThat(good(post(targetPath + "/resume"), student, cursor(0, 1)).path("draft").asText()).isEqualTo("专项草稿");
+        assertThat(good(get("/api/reports/archive"),student,null).path("checks")).isEmpty();
+        good(post(targetPath+"/answers"),student,Map.of("position",0,"roundNumber",1,"text","这是实际完成的复练回答","requestKey",UUID.randomUUID().toString()));
+        assertThat(good(get("/api/reports/archive"),student,null).path("checks")).isEmpty();
+        good(post(targetPath+"/end"),student,cursor(0,1));
+        assertThat(good(get("/api/reports/archive"),student,null).at("/checks/0/answerId").asText()).isEqualTo(answerId);
+        assertThat(good(get("/api/reports/archive"),other,null).path("checks")).isEmpty();
         assertThat(good(get(reportPath), student, null).at("/retrainLinks/0/targetSessionId")).isEqualTo(link.path("targetSessionId"));
+    }
+
+    @Test void educationAndSkillsCanStartWithoutAProject() throws Exception {
+        var student=actor(false);
+        var content=fixtures(actor(true));
+        when(model.available()).thenReturn(true);
+        when(speech.asrConfigured()).thenReturn(true);
+        var resumeId=confirmedResume(student,false);
+        var session=good(post("/api/formal-interviews"),student,Map.of("roleId",content.job(),"resumeId",resumeId));
+        assertThat(session.at("/turn/text").asText()).contains("实习公司","Java");
+        var payload=json.readTree(jdbc.queryForObject("SELECT payload FROM fi_session WHERE session_id=?",String.class,session.path("id").asText()));
+        assertThat(payload.at("/questions/1/text").asText()).contains("实习公司","接口");
+        assertThat(payload.path("questions")).hasSize(5);
     }
 
     @Test void formalUsesConfirmedProjectTimedAudioAndACompletedReport() throws Exception {
@@ -201,14 +229,12 @@ class PlatformIntegrationTest {
         var calls = new java.util.concurrent.atomic.AtomicInteger();
         when(model.completeJson(anyString(), any())).thenAnswer(invocation -> {
             JsonNode input = invocation.getArgument(1);
-            if (input.has("questions")) {
-                var result = json.createObjectNode();
-                var rewritten = result.putArray("questions");
-                for (JsonNode item : input.path("questions")) {
-                    String original = item.path("question").asText();
-                    String text = item.path("id").asInt() == 0 ? "结合目标岗位，请做一段简短的自我介绍。" : original;
-                    rewritten.addObject().put("id", item.path("id").asInt()).put("question", text);
-                }
+            if (input.has("criteria")) {
+                var result = json.createObjectNode().put("group",input.path("group").asInt());
+                var findings = result.putArray("findings");
+                for (var criterion:input.path("criteria")) findings.addObject().put("id",criterion.path("id").asText())
+                        .put("verdict","met").put("turnId",input.at("/answers/0/id").asText())
+                        .put("quote","本人实现业务接口").put("reason","已说明");
                 return result;
             }
             return json.createObjectNode().put("question", "面试问题" + calls.incrementAndGet() + "？");
@@ -224,13 +250,20 @@ class PlatformIntegrationTest {
         send(post(root), outsider, request).andExpect(status().isNotFound());
         JsonNode session = parse(send(post(root), student, request).andExpect(status().isCreated()));
         assertThat(session.path("resumeId").asText()).isEqualTo(resumeId);
+        var deep=good(post(root),student,Map.of("roleId",content.job(),"projectId",project,"resumeId",resumeId));
+        assertThat(deep.at("/turn/text").asText()).contains("课程项目");
+        var deepPath=root+"/"+deep.path("id").asText();
+        good(post(deepPath+"/end"),student,Map.of("reason","EARLY_EXIT"));
+        assertThat(good(get("/api/reports/history?mode=DEEP_DIVE"),student,null).path("total").asInt()).isEqualTo(1);
         assertThat(session.path("interviewerStyle").asText()).isIn("balanced", "gentle", "direct");
-        assertThat(session.at("/turn/text").asText()).isEqualTo("结合目标岗位，请做一段简短的自我介绍。");
+        assertThat(session.at("/turn/text").asText()).contains("实习公司","自我介绍");
         assertThat(session.at("/turn/stage").isMissingNode()).isTrue();
         assertThat(session.at("/turn/followUp").isMissingNode()).isTrue();
         String sessionId = session.path("id").asText(), path = root + "/" + sessionId;
         var saved = json.readTree(jdbc.queryForObject("SELECT payload FROM fi_session WHERE session_id = ?", String.class, sessionId));
-        assertThat(saved.at("/originalQuestions/0/text").asText()).isEqualTo("请围绕目标岗位做一段简短的自我介绍。");
+        assertThat(saved.path("questions")).hasSize(5);
+        assertThat(saved.path("projectId").isNull()).isTrue();
+        assertThat(saved.at("/originalQuestions/0/text").asText()).contains("实习公司","自我介绍");
         assertThat(saved.at("/questions/0/text").asText()).isEqualTo(session.at("/turn/text").asText());
         assertThat(saved.at("/originalQuestions/0/referencePoints")).isEqualTo(saved.at("/questions/0/referencePoints"));
         assertThat(good(get(path), student, null).path("interviewerStyle")).isEqualTo(session.path("interviewerStyle"));
@@ -241,31 +274,36 @@ class PlatformIntegrationTest {
         good(post(intro + "/start"), student, null);
         clock.advance(60);
         assertThat(good(post(intro + "/stop"), student, null).path("state").asText()).isEqualTo("AWAITING_AUDIO");
+        clock.advance(35);
+        assertThat(good(get(path),student,null).path("state").asText()).isEqualTo("AWAITING_AUDIO");
         send(multipart(intro + "/audio").file(audio("audio", original)), student, null).andExpect(status().isServiceUnavailable());
         assertThat(good(get(path), student, null).path("state").asText()).isEqualTo("PROCESSING");
         session = good(multipart(intro + "/audio").file(audio("audio", wav((byte) 11))), student, null);
-        assertThat(session.at("/turn/text").asText()).contains("实习公司");
+        assertThat(session.at("/turn/text").asText()).contains("课程项目");
         session = answerFormal(path, student, session);
         assertThat(session.at("/turn/text").asText()).startsWith("面试问题");
         good(patch("/api/admin/content/questions/{id}/enabled", content.primary()), admin, Map.of("enabled", false));
-        for (int i = 0; i < 12; i++) session = answerFormal(path, student, session);
+        for (int i = 0; i < 11; i++) session = answerFormal(path, student, session);
         assertThat(session.path("endReason").asText()).isEqualTo("COMPLETED");
         String reportPath = "/api/reports/sessions/" + sessionId;
         var report = waitForReport(student, reportPath);
-        assertThat(report.path("answers")).hasSize(14);
         assertThat(report.at("/rule/weights/expression").asInt()).isEqualTo(15);
-        assertThat(report.at("/rule/weights/completeness").asInt()).isEqualTo(25);
         assertThat(report.at("/answers/0/sourceId").asText()).isEqualTo(introId);
         assertThat(report.at("/answers/0/rhythm/timings/0/startMs").asInt()).isEqualTo(25);
-        assertThat(report.at("/answers/0/question").asText()).isEqualTo("结合目标岗位，请做一段简短的自我介绍。");
+        assertThat(report.path("answers")).hasSize(13);
+        assertThat(report.at("/summary/totalScore").asDouble()).isEqualTo(100);
+        assertThat(report.at("/editions/0/marks")).hasSize(37);
+        assertThat(good(post(reportPath + "/generate"), student, null)).isEqualTo(report);
+        assertThat(good(post(reportPath + "/regrade"), student, null).path("editions")).hasSize(2);
+        assertThat(report.at("/answers/0/question").asText()).contains("实习公司","自我介绍");
         assertThat(report.path("answers").findValuesAsText("stage").stream().filter("PROJECT"::equals)).hasSize(6);
         assertThat(report.path("answers").findValuesAsText("stage").stream().filter("TECHNICAL"::equals)).hasSize(6);
         assertThat(report.at("/answers/0/timedOut").asBoolean()).isTrue();
         assertThat(report.at("/answers/0/rhythm/available").asBoolean()).isTrue();
         assertThat(report.at("/answers/0/rhythm/recordingMs").asLong()).isEqualTo(1_000);
         assertThat(report.path("answers").findValuesAsText("stage")).contains("INTRODUCTION", "PROJECT", "TECHNICAL");
-        assertThat(report.path("answers").findValuesAsText("question")).anyMatch(text -> text.endsWith("原题干"))
-                .anyMatch(text -> text.endsWith("同类题干"));
+        assertThat(report.path("answers").findValuesAsText("question")).anyMatch(text -> text.contains("原题干"))
+                .anyMatch(text -> text.contains("同类题干"));
         String playback = reportPath + "/audio/" + introId;
         send(get(playback), outsider, null).andExpect(status().isNotFound());
         send(get(playback), admin, null).andExpect(status().isForbidden());
@@ -280,7 +318,7 @@ class PlatformIntegrationTest {
         when(speech.transcribeRecording(any(), anyString())).thenThrow(new IllegalStateException("unavailable"));
         send(multipart(secondTurn + "/audio").file(audio("audio", original)), student, null).andExpect(status().isServiceUnavailable());
         good(post(secondPath + "/end"), student, Map.of("reason", "INTERRUPTED"));
-        var interrupted = waitForReport(student, "/api/reports/sessions/" + second.path("id").asText());
+        var interrupted = waitForReportState(student, "/api/reports/sessions/" + second.path("id").asText(),"REVIEW");
         assertThat(interrupted.at("/answers/0/status").asText()).isEqualTo("AUDIO_ONLY");
         assertThat(interrupted.at("/summary/totalScore").isNull()).isTrue();
         assertThat(good(get("/api/reports/history").param("mode", "FORMAL"), student, null).path("total").asInt()).isEqualTo(2);
@@ -321,7 +359,9 @@ class PlatformIntegrationTest {
         return good(multipart(turn + "/audio").file(audio("audio", wav((byte) 1))), student, null);
     }
 
-    private String confirmedProject(String student) throws Exception {
+    private String confirmedProject(String student) throws Exception { return confirmedResume(student,true); }
+
+    private String confirmedResume(String student,boolean project) throws Exception {
         byte[] pdf;
         try (var doc = new PDDocument(); var buffer = new ByteArrayOutputStream()) {
             doc.addPage(new PDPage()); doc.save(buffer); pdf = buffer.toByteArray();
@@ -330,10 +370,11 @@ class PlatformIntegrationTest {
         String path = "/api/resumes/" + resume.at("/summary/id").asText();
         var draft = good(put(path + "/parsed-data"), student, Map.of("expectedRevision", resume.at("/summary/revision").asInt(), "payload",
                 Map.of("education", List.of(), "skills", List.of("Java"), "internships", List.of(Map.of(
-                        "organization", "实习公司", "title", "开发实习生", "period", "2026", "description", "开发接口")), "projects", List.of(Map.of(
+                        "organization", "实习公司", "title", "开发实习生", "period", "2026", "description", "开发接口")), "projects", !project ? List.of() : List.of(Map.of(
                         "name", "课程项目", "goal", "实现课程功能", "responsibility", "接口设计", "techStack", List.of("Java"),
                         "difficulty", "", "solution", "", "result", "", "improvement", "")))));
         good(post(path + "/confirm"), student, Map.of("expectedRevision", draft.at("/summary/revision").asInt()));
+        if (!project) return resume.at("/summary/id").asText();
         return good(get(path + "/projects"), student, null).at("/0/id").asText();
     }
 

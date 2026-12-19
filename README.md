@@ -1,6 +1,6 @@
 # AI 模拟面试平台 · 面序
 
-一个 Spring Boot 服务、一套 MySQL 表、一个 [面序前端](frontend/README.md) 和一套 JWT 登录态。学生可管理简历和项目、查看典型示范、开展普通训练和专项训练或正式模拟，并在报告中回顾作答与进入复练。管理员维护公共内容和评价规则，不读取学生私有资料。
+一个 Spring Boot 服务、一套 MySQL 表、一个 [面序前端](frontend/README.md) 和一套 JWT 登录态。学生可管理简历和项目、查看典型示范、开展普通训练、专项训练、项目深挖或整份简历正式模拟，并在报告中回顾作答与进入复练。管理员维护公共内容和评价规则，不读取学生私有资料。
 
 使用 Spring Boot 3.5、Spring Security、MyBatis-Plus 3.5.12、MySQL 8、PDFBox 和 Apache POI，Java 源码目标版本为 21；前端使用 Vue 3、Element Plus 和 Axios。
 
@@ -56,7 +56,7 @@ pwsh -NoProfile -File scripts/start-local.ps1 -Product
 需要 JDK 21 或更新版本、Maven 3.9、MySQL 8.0.16 或更新版本。建议团队统一使用 JDK 21 LTS。
 
 1. 由数据库负责人创建空数据库及独立应用账号。库名通过 JDBC URL 指定，默认示例为 `ai_interview`。
-2. **获得数据库负责人确认后**，空库按顺序执行 `backend/db/mysql/001`–`010`。已有用户与简历数据的库先确认 `001`–`003` 已部署，再执行尚未应用的迁移；已完成 `001`–`009` 的库需审核并执行 `010_question_bank_metadata.sql`。MySQL 模式启动时跳过迁移和教学样例初始化。
+2. **获得数据库负责人确认后**，空库按顺序执行 `backend/db/mysql/001`–`011`。已有用户与简历数据的库先确认 `001`–`003` 已部署，再执行尚未应用的迁移；已完成 `001`–`009` 的库需审核并依次执行 `010_question_bank_metadata.sql` 和 `011_interview_progress.sql`。已执行到 `010` 的库只需新增 `011`。MySQL 模式启动时跳过迁移和教学样例初始化。
 3. 将 `backend/config/local/application.example.yml` 复制为同目录的 `application.yml` 并填写凭据。也可以通过运行进程环境提供以下配置。
 
 | 环境变量 | 含义 |
@@ -86,7 +86,7 @@ pwsh -NoProfile -File scripts/start-local.ps1
 ```
 
 配置脚本交互读取本机 MySQL `root` 密码，在 `127.0.0.1:3306` 创建
-`ai_interview` 数据库和同名独立应用账号，依次执行 `001`–`010`，并检查 24 张应用表与基础校验约束。
+`ai_interview` 数据库和同名独立应用账号，依次执行 `001`–`011`，并检查 24 张应用表与基础校验约束。
 应用账号仅拥有该库的 SELECT、INSERT、UPDATE、DELETE 权限。检测到已有同名数据库、账号或本机凭证时会停止，不覆盖现有对象。
 
 配置脚本将生成的应用密码和 JWT 签名材料写到 Git 忽略的 `backend/config/local/application.yml`。配置中途失败时先核对已创建的数据库对象和本机配置。
@@ -100,7 +100,7 @@ pwsh -NoProfile -File backend/scripts/upgrade-existing-database.ps1
 pwsh -NoProfile -File backend/scripts/upgrade-existing-database.ps1 -Apply
 ```
 
-升级脚本仍用于从基础表一次性升级 `004`–`008`。已完成这些迁移的库，数据库负责人审核后依次执行新增的 `009_knowledge_chunks.sql` 和 `010_question_bank_metadata.sql`；它们只新增岗位知识片段、题库元数据表和索引，不写入现有业务数据。应用前在 Git 忽略的 `backend/var/migration-backups/` 保存基础表**结构**快照。若检测到部分表已存在，先人工核对。也可加 `-PasswordDialog` 使用本机密码窗口输入。
+升级脚本仍用于从基础表一次性升级 `004`–`008`。已完成这些迁移的库，数据库负责人审核后依次执行新增的 `009_knowledge_chunks.sql` 、`010_question_bank_metadata.sql` 和 `011_interview_progress.sql`。最后一份脚本新增面试范围、报告版本和账号掌握状态三张表，保留原有业务记录。应用前在 Git 忽略的 `backend/var/migration-backups/` 保存基础表**结构**快照。若检测到部分表已存在，先人工核对。也可加 `-PasswordDialog` 使用本机密码窗口输入。
 
 ### IDEA 运行与调试
 

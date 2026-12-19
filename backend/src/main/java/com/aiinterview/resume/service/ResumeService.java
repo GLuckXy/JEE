@@ -183,11 +183,19 @@ public class ResumeService {
         if(p==null) throw BusinessException.missing("PROJECT_NOT_FOUND");
         return confirmedProject(p.resumeId,projectId);
     }
-    List<ResumeViews.Project> confirmedProjects() {
+    public List<ResumeViews.Project> confirmedProjects() {
         String owner = access.requireStudent().id();
         var owned = resumes.selectList(new QueryWrapper<Resume>().eq("user_id", owner).isNull("deleted_at")
                 .eq("confirm_status", "CONFIRMED").orderByDesc("confirmed_at", "id"));
-        return owned.stream().flatMap(resume -> projectList(resume.id).stream()).toList();
+        if (owned.isEmpty()) return List.of();
+        var current = owned.stream().collect(java.util.stream.Collectors.toMap(r -> r.id, r -> r.version));
+        var selected = versions.selectList(new QueryWrapper<ResumeVersion>().select("id","version","resume_id")
+                .in("resume_id", current.keySet())).stream()
+                .filter(v -> java.util.Objects.equals(v.version,current.get(v.resumeId))).map(v -> v.id).toList();
+        if (selected.isEmpty()) return List.of();
+        return projects.selectList(new QueryWrapper<ResumeProject>().in("version_id",selected)
+                .in("resume_id", current.keySet()).orderByAsc("resume_id","sort_no")).stream()
+                .map(p -> projectView(p,current.get(p.resumeId))).toList();
     }
     List<ResumeViews.Summary> confirmedResumes() {
         String owner = access.requireStudent().id();
@@ -240,7 +248,9 @@ public class ResumeService {
         if(r.revision!=revision) throw BusinessException.conflict("VERSION_CONFLICT","资料已变化，请重新获取后提交");
     }
     private static void validateConfirmation(ResumePayload p) {
-        if(p==null || p.projects()==null || p.projects().isEmpty()) throw BusinessException.bad("RESUME_CONFIRMATION_INVALID","请至少填写一个项目");
+        if(p==null || p.projects()==null || (p.projects().isEmpty() && p.skills().isEmpty() &&
+                java.util.stream.Stream.concat(p.internships().stream(), p.education().stream()).noneMatch(e ->
+                        java.util.stream.Stream.of(e.organization(),e.title(),e.description()).anyMatch(v -> v!=null && !v.isBlank())))) throw BusinessException.bad("RESUME_CONFIRMATION_INVALID","请填写教育、技能、实习或项目中的至少一项");
         for(int i=0;i<p.projects().size();i++) {
             var project=p.projects().get(i);
             if(project==null || project.name()==null || project.name().isBlank() || project.responsibility()==null || project.responsibility().isBlank())

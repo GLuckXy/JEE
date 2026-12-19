@@ -1,12 +1,25 @@
 <script setup>
-import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
-import { RouterLink, useRouter } from 'vue-router'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { RouterLink, useRoute, useRouter } from 'vue-router'
 import { ElAlert, ElButton, ElCheckbox, ElInput, ElOption, ElSelect } from 'element-plus'
 import SegmentedControl from '../../components/SegmentedControl.vue'
 import { api, duration, message, sessionPath, stateLabel } from './api'
 
 const props = defineProps({ mode: { type: String, required: true } })
 const router = useRouter()
+const route = useRoute()
+const goals = {
+  expression: '表达 · 先说结论，再用一个具体例子说明',
+  completeness: '完整性 · 逐条回答题目的各个条件',
+  accuracy: '准确性 · 解释原理并给出反例',
+  relevance: '相关性 · 结合目标岗位的实际情景作答',
+  structure: '结构 · 按问题、方案、验证组织回答',
+  technical: '技术 · 推演具体场景和边界条件',
+  analysis: '分析 · 解释方案取舍与验证方法',
+  practice: '实践 · 说明个人贡献和实际效果',
+  fit: '岗位匹配 · 用经历说明岗位要求',
+}
+const goal = computed(() => special.value && goals[route.query.dimension])
 const special = computed(() => props.mode === 'SPECIAL')
 const modeOptions = [
   { value: '/training', label: '普通自选' },
@@ -127,18 +140,9 @@ let sourcesRevision = 0
 async function loadPracticeStats() {
   if (special.value) return
   const current = revision
-  const sessions = history.value.filter((s) => s.roleId === roleId.value).slice(0, 30)
-  const records = await Promise.allSettled(sessions.map((s) => api.progress(s.id)))
+  const rows = await api.counts(roleId.value)
   if (current !== revision) return
-  const counts = {}
-  for (const record of records) {
-    if (record.status !== 'fulfilled') continue
-    for (const answer of (record.value.answers || [])) {
-      const key = String(answer.questionId)
-      counts[key] = (counts[key] || 0) + 1
-    }
-  }
-  practiceCount.value = counts
+  practiceCount.value = Object.fromEntries(rows.map(r => [String(r.questionId), r.attempts]))
   practiceLoaded.value = true
 }
 
@@ -186,7 +190,13 @@ async function loadRole() {
       specialties.value = groups
       if (special.value) {
         filter.value = 'topic'
-        filterValue.value = groups.topics[0] || ''
+        const target = goal.value && (items.find(q => String(q.id) === route.query.question)
+          || items.find(q => q.topic === groups.recommendations?.[0]?.topic) || items[0])
+        filterValue.value = target?.topic || groups.topics[0] || ''
+        if (target) {
+          await nextTick()
+          if (current === revision) selected.value = [target.id]
+        }
       }
     }
   } catch (e) {
@@ -194,7 +204,7 @@ async function loadRole() {
   } finally {
     if (current === revision) {
       loading.value = false
-      if (!special.value) void loadPracticeStats()
+      if (!special.value) void loadPracticeStats().catch(e => { if (current === revision) error.value = message(e) })
       if (!error.value) void loadSources()
     }
   }
@@ -207,7 +217,7 @@ onMounted(async () => {
     if (current !== revision) return
     history.value = sessions
     roles.value = availableRoles
-    roleId.value = roles.value[0]?.id || ''
+    roleId.value = roles.value.find(r => String(r.id) === route.query.role)?.id || roles.value[0]?.id || ''
     if (!roleId.value) loading.value = false
   } catch (e) {
     if (current !== revision) return
@@ -304,6 +314,7 @@ async function start(strategy) {
           <div class="page-head__main">
             <div class="page-head__title">
               <h1>{{ special ? '专项训练' : '普通训练' }}</h1>
+              <p v-if="goal" class="muted">本轮重点 · {{ goal }}</p>
             </div>
             <p class="page-head__sub">
               {{ special ? '按知识点或难度选题，也可以针对以前的答题记录复练。' : '自选岗位和题目，用文字或语音作答，提交后查看反馈。' }}

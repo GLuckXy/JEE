@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import zhCn from 'element-plus/es/locale/lang/zh-cn'
 import { useRoute, useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { useAuth } from './stores/auth'
@@ -12,7 +13,16 @@ const router = useRouter()
 const ready = ref(false)
 const startupError = ref(false)
 const accountMenuOpen = ref(false)
-const profileOpen = ref(false)
+const profileOpen = computed({
+  get: () => route.query.profile === '1',
+  set: (open: boolean) => {
+    if (!auth.user || route.meta.public || open === (route.query.profile === '1')) return
+    const query = { ...route.query }
+    if (open) query.profile = '1'
+    else delete query.profile
+    void router.replace({ path: route.path, query })
+  },
+})
 const accountAreaRef = ref<HTMLElement | null>(null)
 
 type NavIconKey = 'resumes' | 'projects' | 'demos' | 'training' | 'formal' | 'growth' | 'archive' | 'reports' | 'users' | 'content'
@@ -32,6 +42,7 @@ const studentGroups: NavGroup[] = [
     title: '训练',
     items: [
       { path: '/training', label: '模拟训练', icon: 'training' },
+      { path: '/deep-dive', label: '项目深挖', icon: 'projects' },
       { path: '/formal', label: '正式模拟', icon: 'formal' },
     ],
   },
@@ -61,24 +72,6 @@ const navGroups = computed(() => (auth.user?.role === 'ADMIN' ? adminGroups : st
 function isLinkActive(path: string) {
   return route.path === path || route.meta.navigationPath === path || route.path.startsWith(path + '/')
 }
-
-watch(
-  () => route.query.profile,
-  (flag) => {
-    profileOpen.value = flag === '1'
-  },
-  { immediate: true },
-)
-
-watch(profileOpen, (isOpen) => {
-  if (!auth.user || route.meta.public) return
-  const currentFlag = route.query.profile === '1'
-  if (isOpen === currentFlag) return
-  const nextQuery = { ...route.query }
-  if (isOpen) nextQuery.profile = '1'
-  else delete nextQuery.profile
-  void router.replace({ path: route.path, query: nextQuery })
-})
 
 function toggleAccountMenu() {
   accountMenuOpen.value = !accountMenuOpen.value
@@ -161,7 +154,7 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <el-config-provider>
+  <el-config-provider :locale="zhCn">
     <div v-if="!ready" class="startup">
       <div class="brand-lockup">
         <span class="brand-badge" aria-hidden="true">面</span>

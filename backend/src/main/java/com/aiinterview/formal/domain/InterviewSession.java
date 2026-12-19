@@ -17,6 +17,7 @@ public final class InterviewSession {
 
     public static final class Turn {
         public UUID id;
+        public int group;
         public Question question;
         public boolean followUp;
         public long shownAt;
@@ -36,6 +37,9 @@ public final class InterviewSession {
     public Long roleId;
     public String resumeId;
     public String projectId;
+    public String mode = "FORMAL";
+    public String rubric;
+    public List<InterviewCatalog.ConfirmedProject> practiceContexts = List.of();
     public String interviewerStyle;
     public InterviewCatalog.Role roleSnapshot;
     public InterviewCatalog.ConfirmedResume resumeSnapshot;
@@ -59,6 +63,7 @@ public final class InterviewSession {
     public void show(Question question, boolean followUp, long now) {
         Turn turn = new Turn();
         turn.id = UUID.randomUUID();
+        turn.group = questionIndex + 1;
         turn.question = question;
         turn.followUp = followUp;
         turn.shownAt = now;
@@ -88,10 +93,8 @@ public final class InterviewSession {
         if (state == State.RECORDING && now >= current().deadlineAt) {
             stop(current().deadlineAt);
         }
-        if (state == State.AWAITING_AUDIO && now > current().uploadBy) {
-            current().status = InterviewRecords.AnswerStatus.NO_ANSWER;
-            advance(now);
-        }
+        // An upload delay is not a skipped answer. Keep this turn recoverable until
+        // the student uploads, explicitly records again, or ends the session.
     }
 
     public void advance(long now) {

@@ -5,17 +5,27 @@ import { onBeforeRouteLeave, useRoute } from 'vue-router'
 import { TOKEN_KEY } from '../../api'
 import { useAuth } from '../../stores/auth'
 import { createFormalApi } from './formalApi.js'
+import { saveRecording, restoreRecording, removeRecording } from './pendingAudio'
 import { toPcmWav } from '../voice/wav.js'
 import { usePortrait } from './usePortrait'
 
 const route = useRoute()
 const auth = useAuth()
 const api = createFormalApi()
-const storageKey = `formal-interview.session.${auth.user?.id ?? ''}`
+const deep = route.path === '/deep-dive'
+const title = deep ? '项目深挖' : '正式模拟'
+const storageKey = `${deep ? 'project-interview' : 'formal-interview'}.session.${auth.user?.id ?? ''}`
 const options = ref(null)
 const roleId = ref('')
 const resumeId = ref('')
 const projectId = ref('')
+const availableProjects = computed(() => options.value?.projects.filter(p => p.resumeId === resumeId.value) ?? [])
+watch(availableProjects, list => {
+  if (deep && !list.some(p => p.id === projectId.value)) projectId.value = list[0]?.id || ''
+})
+const persisted = ref(false)
+const uploadPhase = ref('')
+
 const voiceStatus = ref(null)
 const showSubtitle = ref(false)
 const speechUrl = ref('')
@@ -70,6 +80,23 @@ let analyser
 let meterTimer
 let silentSince = 0
 let speechRevision = 0
+let opening
+let openingTimer
+watch([roleId, resumeId, voiceStatus, session], () => {
+  clearTimeout(openingTimer)
+  if (deep || session.value || !voiceStatus.value?.ttsConfigured || !roleId.value || !resumeId.value) return
+  opening = null
+  const role = roleId.value
+  const resume = resumeId.value
+  openingTimer = setTimeout(async () => {
+    const first = await api.opening(role, resume).catch(() => null)
+    if (!first?.text || session.value || role !== roleId.value || resume !== resumeId.value) return
+    const profile = voiceProfiles[first.style] || voiceProfiles.balanced
+    opening = { ...first, audio: api.speak(first.text, profile.voice, profile.rate).catch(() => null) }
+  }, 250)
+})
+onBeforeUnmount(() => { clearTimeout(openingTimer); opening = null })
+
 const meterBars = [12, 22, 32, 42, 52, 62, 72, 82]
 
 const endings = { COMPLETED: '本场正式模拟已完成', TIME_LIMIT: '本场模拟时间已到', EARLY_EXIT: '本场模拟已提前结束', INTERRUPTED: '本场模拟已标记中断' }
@@ -143,7 +170,7 @@ const busyStatusMessage = computed(() => {
   switch (busyAction.value) {
     case 'start': return '正在开启麦克风并获取本题，请稍候…'
     case 'submit':
-    case 'upload': return `正在上传录音并进行语音转写，通常需要 10–30 秒，请勿刷新或关闭页面。${waitSuffix}`
+    case 'upload': return `${uploadPhase.value || '正在整理录音…'}${waitSuffix}`
     case 'retry': return `正在重新处理回答，请稍候…${waitSuffix}`
     case 'refresh': return '正在同步最新会话状态…'
     case 'end': return '正在结束本场模拟并保存记录…'
@@ -160,19 +187,21 @@ const primaryTurnAction = computed(() => {
   if (session.value?.state === 'READY' && !pending.value) return { label: '开始录音', loading: false, disabled: false, run: startRecording }
   if (canRetryProcessing.value) return { label: retryButtonLabel.value, loading: false, disabled: false, run: retry }
   if (pending.value?.blob?.size) return { label: '重试上传录音', loading: false, disabled: false, run: retryUpload }
+  if (isAudioLost.value && session.value.state === 'AWAITING_AUDIO' && !uploadWaitSeconds.value && session.value.remainingMillis > 0)
+    return { label: '重新录制本题', loading: false, disabled: false, run: startRecording }
   if (isAudioLost.value) return { label: '刷新会话状态', loading: false, disabled: false, run: refresh }
   return null
 })
 const turnStatusNotice = computed(() => {
   if (recording.value) return null
   if (busy.value) return { tone: 'is-info', text: busyStatusMessage.value }
-  if (pending.value?.blob?.size) return { tone: 'is-warning', text: '录音已保留在本页，请勿刷新或关闭页面，可点击下方按钮重试上传。' }
+  if (pending.value?.blob?.size) return { tone: 'is-warning', text: persisted.value ? '录音已暂存到此浏览器。请重试上传，服务器确认后将清除本地副本。' : '录音只保留在本页，请勿刷新或关闭页面，请重试上传。' }
   if (session.value?.state === 'PROCESSING') return { tone: 'is-warning', text: '回答已保存，处理暂未完成。请点击下方按钮重试。' }
   if (isAudioLost.value) {
     const waitTip = uploadWaitSeconds.value > 0 ? `（约 ${uploadWaitSeconds.value} 秒后将自动同步）` : ''
     return {
       tone: 'is-danger',
-      text: `刷新或中断后，本页已无法找回本题录音。请点击“刷新会话状态”同步最新进度${waitTip}，或标记技术中断保存此前已完成回答。`,
+      text: `当前浏览器没有可恢复的录音。同步后可重录本题${waitTip}，已用作答时间保留。也可选择技术中断。`,
     }
   }
   if (session.value?.state === 'READY' && !pending.value) {
@@ -181,7 +210,7 @@ const turnStatusNotice = computed(() => {
   return null
 })
 const hasActiveSession = computed(() => Boolean(session.value && session.value.state !== 'ENDED'))
-const hasUnsavedAudio = computed(() => recording.value || Boolean(pending.value?.blob?.size))
+const hasUnsavedAudio = computed(() => recording.value || Boolean(pending.value?.blob?.size && !persisted.value))
 const shouldGuardLeave = computed(() => busy.value || hasUnsavedAudio.value || hasActiveSession.value)
 const showRefreshOptions = computed(() =>
   !options.value || !options.value.asrReady || !options.value.modelReady
@@ -201,7 +230,7 @@ const activeRoleName = computed(() => {
   return options.value?.roles?.find((role) => role.id === targetRoleId)?.name || ''
 })
 const canRestartSameConfig = computed(() => Boolean(
-  options.value?.asrReady && options.value?.modelReady && roleId.value && resumeId.value && !busy.value
+  options.value?.asrReady && options.value?.modelReady && roleId.value && resumeId.value && (!deep || projectId.value) && !busy.value
 ))
 const hasMoreMenuItems = computed(() => Boolean(
   session.value && (!recording.value || !pending.value)
@@ -275,22 +304,51 @@ function resetSpeech() {
 async function speakQuestion() {
   const turn = session.value?.turn
   if (!turn?.text || session.value?.state !== 'READY' || !voiceStatus.value?.ttsConfigured) return
+  if (speechLoading.value) return
+  if (speechUrl.value && !speechError.value) {
+    await playSpeech(speechRevision)
+    return
+  }
   resetSpeech()
   const revision = speechRevision
   const profile = voiceProfiles[session.value.interviewerStyle] || voiceProfiles.balanced
   speechLoading.value = true
   try {
-    const blob = await api.speak(turn.text, profile.voice, profile.rate)
+    const cached = opening?.text === turn.text && opening.style === session.value.interviewerStyle ? opening.audio : null
+    opening = null
+    const blob = await cached || await api.speak(turn.text, profile.voice, profile.rate)
     if (revision !== speechRevision) return
     speechUrl.value = URL.createObjectURL(blob)
     await nextTick()
     if (revision !== speechRevision) return
-    try { await speechElement.value?.play() } catch { speechNeedsPlay.value = true }
+    speechLoading.value = false
+    await playSpeech(revision)
   } catch {
     if (revision === speechRevision) speechError.value = '语音暂时无法播放，可重试或查看文字问题。'
   } finally {
     if (revision === speechRevision) speechLoading.value = false
   }
+}
+
+async function playSpeech(revision) {
+  const player = speechElement.value
+  if (!player) return
+  speechNeedsPlay.value = false
+  player.currentTime = 0
+  try {
+    await player.play()
+  } catch (failure) {
+    if (revision !== speechRevision) return
+    if (failure?.name === 'NotAllowedError') speechNeedsPlay.value = true
+    else speechPlaybackFailed()
+  }
+}
+
+function speechPlaybackFailed() {
+  if (!speechUrl.value) return
+  speechLoading.value = false
+  speechNeedsPlay.value = false
+  speechError.value = '音频无法播放，请重试播报或查看文字问题。'
 }
 
 async function perform(action, kind = 'busy') {
@@ -444,7 +502,18 @@ function loadOptions() {
     const saved = sessionStorage.getItem(storageKey)
     const restoreTask = (saved && !session.value)
       ? api.get(saved)
-        .then((recovered) => sync(recovered))
+        .then(async recovered => {
+          sync(recovered)
+          if (!recovered.turn) return
+          const turn = recovered.turn.id
+          if (['RECORDING','AWAITING_AUDIO'].includes(recovered.state)) {
+            const local = await restoreRecording(storageKey, saved, turn).catch(() => null)
+            if (local?.blob?.size) {
+              pending.value = local
+              persisted.value = true
+            }
+          } else if (recovered.state === 'PROCESSING') await removeRecording(storageKey, saved, turn)
+        })
         .catch((failure) => {
           if (failure.status === 404) sessionStorage.removeItem(storageKey)
           else restoreError = failure
@@ -459,10 +528,10 @@ function loadOptions() {
         }
         const queryProject = result.projects.find((project) => project.id === route.query.projectId)
         if (queryProject && !resumeId.value) {
-          projectId.value = queryProject.id
+          if (deep) projectId.value = queryProject.id
           resumeId.value = queryProject.resumeId
         } else if (!resumeId.value || !result.resumes.some((resume) => resume.id === resumeId.value)) {
-          resumeId.value = result.resumes[0]?.id || ''
+          resumeId.value = result.resumes.find(r => r.id === route.query.resumeId)?.id || (deep && result.projects[0]?.resumeId) || result.resumes[0]?.id || ''
         }
       })
       .catch((failure) => {
@@ -480,7 +549,8 @@ function create() {
     await microphone()
     try {
       const requestedProject = options.value?.projects.find((project) => project.id === projectId.value && project.resumeId === resumeId.value)
-      sync(await api.create(roleId.value, resumeId.value, requestedProject?.id))
+      if (deep && !requestedProject) throw new Error('请先选择要深挖的项目')
+      sync(await api.create(roleId.value, resumeId.value, deep ? requestedProject.id : undefined))
     } finally {
       releaseMicrophone()
     }
@@ -492,6 +562,9 @@ function startRecording() {
     resetSpeech()
     await microphone()
     const { id, turn } = session.value
+    let activeTurn = turn.id
+    persisted.value = false
+    uploadPhase.value = ''
     try {
       const types = ['audio/webm;codecs=opus', 'audio/ogg;codecs=opus', 'audio/mp4']
       const mimeType = types.find((type) => MediaRecorder.isTypeSupported(type))
@@ -509,7 +582,8 @@ function startRecording() {
         try {
           const source = new Blob(chunks, { type: activeRecorder.mimeType || mimeType })
           const blob = await toPcmWav(source)
-          pending.value = { id, turnId: turn.id, blob, finish: pending.value?.finish ?? false }
+          pending.value = { id, turnId: activeTurn, blob, finish: pending.value?.finish ?? false }
+          persisted.value = await saveRecording(storageKey, pending.value).then(() => true, () => false)
         } catch (failure) {
           error.value = failure.message || '录音转换失败。可以重录，或将本场标记为技术中断。'
         } finally {
@@ -523,7 +597,8 @@ function startRecording() {
         recording.value = false
       }
       sync(await api.start(id, turn.id))
-      if (session.value.state !== 'RECORDING' || session.value.turn.id !== turn.id) {
+      activeTurn = session.value.turn?.id
+      if (session.value.state !== 'RECORDING') {
         releaseMicrophone()
         return
       }
@@ -543,13 +618,16 @@ async function uploadPending(stoppedOnServer = false) {
   if (!blob?.size) throw new Error('本次未采集到有效音频，请检查麦克风是否静音。约 30 秒后可刷新状态继续，或标记技术中断保存此前回答。')
   if (!stoppedOnServer) sync(await api.stop(id, turnId, finish))
   try {
-    const value = await api.upload(id, turnId, blob)
+    uploadPhase.value = '正在上传录音…'
+    const value = await api.upload(id, turnId, blob, () => { uploadPhase.value = '录音已发送，正在转写并准备下一题…' })
+    await removeRecording(storageKey, id, turnId)
     pending.value = null
     sync(value)
   } catch (failure) {
     const latest = await api.get(id).catch(() => null)
     if (latest) {
       if (latest.turn?.id !== turnId || latest.state === 'PROCESSING') {
+        await removeRecording(storageKey, id, turnId)
         pending.value = null
       }
       sync(latest)
@@ -591,7 +669,9 @@ function end(reason) {
   if (!session.value || session.value.state === 'ENDED') return
   if (recording.value && reason === 'EARLY_EXIT') return submitRecording(true)
   return perform(async () => {
+    const previous = pending.value
     sync(await api.end(session.value.id, reason))
+    if (previous) await removeRecording(storageKey, previous.id, previous.turnId)
     pending.value = null
   }, 'end')
 }
@@ -650,7 +730,7 @@ function beforeUnload(event) {
 }
 
 onBeforeRouteLeave(async () => {
-  if (!sessionStorage.getItem(TOKEN_KEY)) return true
+  if (!sessionStorage.getItem(TOKEN_KEY) || (!session.value && busyAction.value === 'load')) return true
   if (busy.value) {
     ElMessage.warning('正在处理中，请等待当前操作完成后再离开。')
     return false
@@ -722,14 +802,14 @@ onUnmounted(() => {
         <nav class="page-breadcrumbs" aria-label="面包屑">
           <span>训练</span>
           <span class="sep" aria-hidden="true">/</span>
-          <span class="current">正式模拟</span>
+          <span class="current">{{ title }}</span>
         </nav>
         <div class="page-head__row">
           <div class="page-head__main">
             <div class="page-head__title">
-              <h1 ref="settingsHeadingRef" tabindex="-1">正式模拟面试</h1>
+              <h1 ref="settingsHeadingRef" tabindex="-1">{{ deep ? title : '正式模拟面试' }}</h1>
             </div>
-            <p class="page-head__sub">选择目标岗位和已确认简历，与 AI 面试官进行语音模拟。</p>
+            <p class="page-head__sub">{{ deep ? '围绕一个项目，练习职责、技术选择、难点与验证。' : '围绕整份简历和目标岗位，结合教育、实习、技能与项目完成五组问答。' }}</p>
           </div>
         </div>
       </div>
@@ -788,6 +868,13 @@ onUnmounted(() => {
             </div>
           </div>
 
+          <div v-if="deep" class="formal-role-skills">
+            <label for="deep-project">深挖项目</label>
+            <ElSelect id="deep-project" v-model="projectId" placeholder="选择项目" :disabled="busy">
+              <ElOption v-for="item in availableProjects" :key="item.id" :label="item.name" :value="item.id" />
+            </ElSelect>
+            <p v-if="options && !availableProjects.length">此简历暂无项目，请更换简历或补充项目经历。</p>
+          </div>
           <p v-if="voiceStatus && !voiceStatus.ttsConfigured" class="formal-empty-hint">语音播报暂未配置，将显示文字问题。</p>
           <div v-if="selectedRole?.skills?.length" class="formal-role-skills">
             <span class="formal-role-skills__label">岗位考察重点</span>
@@ -799,7 +886,7 @@ onUnmounted(() => {
             当前暂无开放的模拟岗位，可先前往 <RouterLink to="/demos">典型示范</RouterLink> 或 <RouterLink to="/training">模拟训练</RouterLink> 熟悉题型。
           </p>
           <p v-if="options && !options.resumes.length" class="formal-empty-hint">
-            请先在 <RouterLink to="/resumes">简历管理</RouterLink> 中确认包含项目经历的简历。
+            请先在 <RouterLink to="/resumes">简历管理</RouterLink> 中确认一份简历。
           </p>
 
           <div class="formal-mic-check" :class="{ 'is-active': micTesting, 'is-ready': micChecked }">
@@ -857,10 +944,10 @@ onUnmounted(() => {
               <ElButton
                 type="primary"
                 :loading="busyAction === 'create'"
-                :disabled="(busy && busyAction !== 'create') || !roleId || !resumeId || !options?.asrReady || !options?.modelReady"
+                :disabled="(busy && busyAction !== 'create') || !roleId || !resumeId || (deep && !projectId) || !options?.asrReady || !options?.modelReady"
                 @click="create"
               >
-                {{ micChecked ? '开始正式模拟' : '检查麦克风并开始' }}
+                {{ micChecked ? '开始' + title : '检查麦克风并开始' }}
               </ElButton>
               <ElButton v-if="showRefreshOptions" :loading="busyAction === 'load'" :disabled="busy" @click="loadOptions">刷新选项</ElButton>
             </div>
@@ -937,7 +1024,7 @@ onUnmounted(() => {
           <div class="formal-actions">
             <template v-if="voiceStatus?.ttsConfigured">
               <ElButton :loading="speechLoading" :disabled="recording || session.state !== 'READY'" @click="speakQuestion">重新播报</ElButton>
-              <audio v-if="speechUrl" ref="speechElement" :src="speechUrl" controls aria-label="面试官提问录音" @play="speechNeedsPlay = false" />
+              <audio v-show="speechUrl" preload="auto" ref="speechElement" :src="speechUrl || undefined" controls aria-label="面试官提问录音" @play="speechNeedsPlay = false" @error="speechPlaybackFailed" />
               <span v-if="speechNeedsPlay" class="fine-print">浏览器阻止了自动播放，请点击播放器播放。</span>
             </template>
             <ElButton text @click="showSubtitle = !showSubtitle">{{ showSubtitle ? '隐藏文字' : '显示文字' }}</ElButton>

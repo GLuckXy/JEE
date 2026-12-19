@@ -40,6 +40,15 @@ final class IsiSpeechProvider implements SpeechProvider {
         this.converter = converter;
     }
 
+    @org.springframework.context.event.EventListener(org.springframework.boot.context.event.ApplicationReadyEvent.class)
+    public void prepareAudio() {
+        if (!ttsConfigured()) return;
+        Thread.startVirtualThread(() -> {
+            try { tokens.get(); }
+            catch (RuntimeException unavailable) { /* The first speech request retries normally. */ }
+        });
+    }
+
     @Override public boolean asrConfigured() { return tokens.configured() && !appKey.isBlank(); }
     @Override public boolean ttsConfigured() { return asrConfigured(); }
 
@@ -55,7 +64,23 @@ final class IsiSpeechProvider implements SpeechProvider {
         requireCredentials();
         byte[] pcm = converter.apply(audio, mediaType);
         String token = tokens.get();
-        return asr.transcribe(appKey, token, pcm, status -> serviceError("实时转写", status, token));
+        if (pcm.length > 0 && pcm.length <= FfmpegPcmConverter.RATE * 2 * 60) {
+            try {
+                byte[] body = tts.post().uri(base + "/stream/v1/asr?appkey={app}&format=pcm&sample_rate=16000"
+                                + "&enable_punctuation_prediction=true&enable_inverse_text_normalization=true", appKey)
+                        .header("X-NLS-Token", token).contentType(MediaType.APPLICATION_OCTET_STREAM)
+                        .body(pcm).retrieve().body(byte[].class);
+                var response = parse(body);
+                if (response.path("status").asInt() == 20000000 && response.path("result").isTextual()
+                        && !response.path("result").asText().isBlank()) return response.path("result").asText();
+                if (response.path("status").asInt() == INVALID_TOKEN) tokens.invalidate(token);
+            } catch (RestClientException unavailable) {
+                // A project may only have realtime recognition enabled.
+                if (unavailable instanceof RestClientResponseException r && r.getStatusCode().value()==401) tokens.invalidate(token);
+            }
+        }
+        String realtimeToken = tokens.get();
+        return asr.transcribe(appKey, realtimeToken, pcm, status -> serviceError("实时转写", status, realtimeToken));
     }
 
     @Override

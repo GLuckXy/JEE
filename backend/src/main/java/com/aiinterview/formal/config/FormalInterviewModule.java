@@ -13,7 +13,8 @@ import com.aiinterview.report.domain.SessionCompleted;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.net.URI;
 import java.time.Clock;
-import javax.sql.DataSource;
+import com.aiinterview.formal.persistence.InterviewMapper;
+import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
@@ -38,10 +39,10 @@ public class FormalInterviewModule {
     }
 
     @Bean
-    InterviewService formalInterviewService(DataSource dataSource, ObjectMapper json, InterviewCatalog catalog,
+    InterviewService formalInterviewService(InterviewMapper mapper, PlatformTransactionManager manager, ObjectMapper json, InterviewCatalog catalog,
                                             SpeechTranscriber speech, ProjectDeepDive projects,
                                             ObjectProvider<Clock> clock, ApplicationEventPublisher events) {
-        return new InterviewService(new SqlInterviewStore(dataSource, json,
+        return new InterviewService(new SqlInterviewStore(mapper, manager, json,
                 (owner, id) -> events.publishEvent(new SessionCompleted(owner, id.toString())), null), catalog, speech, projects,
                 new SpeechRhythmAnalyzer(), clock.getIfAvailable(Clock::systemUTC));
     }

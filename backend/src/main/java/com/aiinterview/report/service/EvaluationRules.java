@@ -12,8 +12,7 @@ import jakarta.validation.constraints.Size;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
-import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.jdbc.core.RowMapper;
+import org.apache.ibatis.annotations.*;
 import org.springframework.stereotype.Service;
 
 @Service
@@ -22,61 +21,74 @@ public class EvaluationRules {
     public record Write(@NotBlank @Size(max = 80) String name, @NotNull @Pattern(regexp = "ALL|NORMAL|SPECIAL|FORMAL") String modeScope,
                         @NotNull Map<String, Integer> weights, boolean enabled, boolean published) {}
 
-    private final JdbcTemplate jdbc;
+    public record Stored(String id, String name, String modeScope, String weights, boolean enabled, boolean published, long updatedAt) {}
+
+    @Mapper
+    public interface RulesMapper {
+        String COLUMNS = "SELECT id,name,mode_scope,dimension_weights,enabled,published,updated_at FROM rp_evaluation_rule ";
+        @Select(COLUMNS + "ORDER BY updated_at DESC,id DESC")
+        List<Stored> list();
+        @Select(COLUMNS + "WHERE id=#{id}")
+        Stored find(String id);
+        @Select(COLUMNS + """
+            WHERE enabled=TRUE AND published=TRUE AND mode_scope IN (#{mode},'ALL')
+            ORDER BY CASE WHEN mode_scope=#{mode} THEN 0 ELSE 1 END, updated_at DESC,id DESC LIMIT 1
+            """)
+        Stored resolve(String mode);
+        @Insert("""
+            INSERT INTO rp_evaluation_rule (id,name,mode_scope,dimension_weights,enabled,published,updated_at)
+            VALUES (#{id},#{name},#{modeScope},#{weights},#{enabled},#{published},#{updatedAt})
+            """)
+        void insert(Stored row);
+        @Update("""
+            UPDATE rp_evaluation_rule SET name=#{name},mode_scope=#{modeScope},dimension_weights=#{weights},
+            enabled=#{enabled},published=#{published},updated_at=#{updatedAt} WHERE id=#{id}
+            """)
+        int update(Stored row);
+        @Update("UPDATE rp_evaluation_rule SET enabled=#{enabled},published=#{published},updated_at=#{now} WHERE id=#{id}")
+        int status(String id, boolean enabled, boolean published, long now);
+    }
+
+    private final RulesMapper mapper;
     private final JsonCodec json;
     private final DimensionWeightParser weights;
-    private final RowMapper<Rule> mapper = (rows, index) -> new Rule(rows.getString("id"), rows.getString("name"),
-            rows.getString("mode_scope"), jsonTree(rows.getString("dimension_weights")), rows.getBoolean("enabled"),
-            rows.getBoolean("published"), rows.getLong("updated_at"));
 
-    public EvaluationRules(JdbcTemplate jdbc, JsonCodec json, DimensionWeightParser weights) {
-        this.jdbc = jdbc;
+    public EvaluationRules(RulesMapper mapper, JsonCodec json, DimensionWeightParser weights) {
+        this.mapper = mapper;
         this.json = json;
         this.weights = weights;
     }
 
+    private Rule decode(Stored row) {
+        return new Rule(row.id(), row.name(), row.modeScope(), json.tree(row.weights()), row.enabled(), row.published(), row.updatedAt());
+    }
+
     public List<Rule> list() {
-        return jdbc.query("SELECT * FROM rp_evaluation_rule ORDER BY updated_at DESC, id DESC", mapper);
+        return mapper.list().stream().map(this::decode).toList();
     }
 
     public Rule find(String id) {
-        return jdbc.query("SELECT * FROM rp_evaluation_rule WHERE id = ?", mapper, id).stream().findFirst()
-                .orElseThrow(() -> BusinessException.missing("RULE_NOT_FOUND"));
+        var row = mapper.find(id);
+        if (row == null) throw BusinessException.missing("RULE_NOT_FOUND");
+        return decode(row);
     }
 
     public Rule resolve(String mode) {
-        var published = jdbc.query("""
-                SELECT * FROM rp_evaluation_rule WHERE enabled = TRUE AND published = TRUE AND mode_scope IN (?, 'ALL')
-                ORDER BY CASE WHEN mode_scope = ? THEN 0 ELSE 1 END, updated_at DESC, id DESC LIMIT 1
-                """, mapper, mode, mode).stream().findFirst();
-        // The built-in formal preset takes precedence over a generic ALL rule.
-        if ("FORMAL".equals(mode) && published.filter(rule -> "FORMAL".equals(rule.modeScope())).isEmpty()) {
-            var formal = new DimensionWeights(25, 30, 15, 15, 15);
-            return new Rule(null, "正式模拟五维规则", "FORMAL", jsonTree(weights.format(formal)), true, true, 0);
-        }
-        return published.orElseGet(() -> new Rule(null, "默认五维规则", "ALL",
-                jsonTree(weights.format(weights.defaultWeights())), true, true, 0));
+        var row = mapper.resolve(mode);
+        return row != null ? decode(row) : new Rule(null, "默认五维规则", "ALL",
+                json.tree(weights.format(weights.defaultWeights())), true, true, 0);
     }
 
     public Rule save(String id, Write input) {
-        String normalized = weights.validateAndSerialize(input.weights());
-        long now = System.currentTimeMillis();
-        if (id == null) {
-            id = UUID.randomUUID().toString();
-            jdbc.update("INSERT INTO rp_evaluation_rule (id, name, mode_scope, dimension_weights, enabled, published, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
-                    id, input.name().strip(), input.modeScope(), normalized, input.enabled(), input.published(), now);
-        } else if (jdbc.update("UPDATE rp_evaluation_rule SET name = ?, mode_scope = ?, dimension_weights = ?, enabled = ?, published = ?, updated_at = ? WHERE id = ?",
-                input.name().strip(), input.modeScope(), normalized, input.enabled(), input.published(), now, id) == 0) {
-            throw BusinessException.missing("RULE_NOT_FOUND");
-        }
-        return find(id);
+        var row = new Stored(id == null ? UUID.randomUUID().toString() : id, input.name().strip(), input.modeScope(),
+                weights.validateAndSerialize(input.weights()), input.enabled(), input.published(), System.currentTimeMillis());
+        if (id == null) mapper.insert(row);
+        else if (mapper.update(row) == 0) throw BusinessException.missing("RULE_NOT_FOUND");
+        return find(row.id());
     }
 
     public Rule status(String id, boolean enabled, boolean published) {
-        if (jdbc.update("UPDATE rp_evaluation_rule SET enabled = ?, published = ?, updated_at = ? WHERE id = ?",
-                enabled, published, System.currentTimeMillis(), id) == 0) throw BusinessException.missing("RULE_NOT_FOUND");
+        if (mapper.status(id, enabled, published, System.currentTimeMillis()) == 0) throw BusinessException.missing("RULE_NOT_FOUND");
         return find(id);
     }
-
-    private JsonNode jsonTree(String value) { return json.tree(value); }
 }

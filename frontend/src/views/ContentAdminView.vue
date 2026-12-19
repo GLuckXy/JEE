@@ -154,7 +154,7 @@ async function installTeachingContent() {
   if (importing.value) return
   try {
     await ElMessageBox.confirm(
-      '导入后，测试岗位、题目和两份明确标注为虚构的典型示范会对学生开放。同名测试岗位会跳过，不覆盖已有内容。',
+      '导入后，测试岗位、题目和四份明确标注为虚构的典型示范会对学生开放。同名测试岗位会跳过，不覆盖已有内容。',
       '导入测试题库',
       { confirmButtonText: '导入并发布', cancelButtonText: '取消', type: 'warning' },
     )
@@ -234,7 +234,7 @@ onMounted(load)
         <aside v-if="tab === 'jobs'" class="teaching-kit surface-sunken" aria-label="初次配置">
           <div class="teaching-kit__copy">
             <h2>用测试题库跑通训练</h2>
-            <p>包含 Java 后端、Web 前端两套虚构教学内容。岗位带「测试」标记；两份教学示范会同步发布，也可随时撤回和编辑。</p>
+            <p>包含 四个岗位的虚构教学内容。岗位带「测试」标记；四份教学示范会同步发布，也可随时撤回和编辑。</p>
             <p v-if="importResult" class="teaching-result" role="status">{{ importResult }}</p>
           </div>
           <el-button :loading="importing" @click="installTeachingContent">导入测试题库</el-button>
