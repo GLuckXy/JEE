@@ -2,11 +2,14 @@
 import { computed, ref } from 'vue'
 import type { Flow, Interval } from './portrait'
 
+const emit = defineEmits<{listen:[ms:number]}>()
 const props = defineProps<{ flow: Flow; pauses: Interval[]; recordingMs?: number }>()
 const names = ['中性', '悲伤', '恐惧', '开心', '厌恶', '惊讶', '愤怒']
 const colors = ['#a9c6f5','#b9a4e6','#7fd3bd','#ffd166','#f6a35c','#f78fb3','#e96b6b']
 const duration = computed(() => Math.max(1, props.flow.duration, props.recordingMs ?? 0))
 const cursor = ref(props.flow.points[0]?.[0] ?? 0)
+function locate(ms:number) { cursor.value = Math.max(0,Math.min(ms,duration.value-1)) }
+defineExpose({ locate })
 const current = computed(() => props.flow.points.find(([t]) => t <= cursor.value && cursor.value < Math.min(t+500,props.flow.duration)))
 const x = (t: number) => 1000 * t / duration.value
 function bar(start: number, end: number, y: number, height: number) {
@@ -50,6 +53,7 @@ function move(event: PointerEvent) {
       <input v-model.number="cursor" type="range" min="0" :max="duration-1" step="1" aria-label="查看本题时间点" />
       <div class="axis"><span>0 秒</span><span>{{ flow.audio ? '绿色为检测到的发声' : '仅画面分析' }} · 橙色为录音长停顿</span><span>{{ (duration/1000).toFixed(1) }} 秒</span></div>
       <div class="legend">
+        <el-button link type="primary" @click="emit('listen',cursor)">回听此处前后 5 秒</el-button>
         <b>{{ (cursor/1000).toFixed(1) }} 秒</b>
         <span v-for="(name,i) in names" :key="name"><i :style="{background:colors[i]}" />{{ name }} {{ current?.length === 9 ? (current[i+2]/10).toFixed(1)+'%' : '—' }}</span>
       </div>

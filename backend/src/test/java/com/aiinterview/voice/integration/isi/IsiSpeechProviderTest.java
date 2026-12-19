@@ -34,6 +34,27 @@ class IsiSpeechProviderTest {
     }
 
     @Test
+    void shortFormalAudioPrefersTimingsAndCanFallBackToPlainText() {
+        var builder = RestClient.builder();
+        var server = MockRestServiceServer.bindTo(builder).build();
+        var tokens = mock(IsiTokenService.class);
+        when(tokens.configured()).thenReturn(true);
+        when(tokens.get()).thenReturn("fixture");
+        var realtime = mock(IsiRealtimeTranscriber.class);
+        byte[] pcm = new byte[32000];
+        var timed = new Transcription("原话", java.util.List.of(new Transcription.Timing(0, 500)));
+        when(realtime.transcribe(eq("app"), eq("fixture"), same(pcm), any())).thenReturn(timed)
+                .thenThrow(new ResponseStatusException(org.springframework.http.HttpStatus.BAD_GATEWAY));
+        var provider = new IsiSpeechProvider(realtime, builder.build(), "https://isi.example.test", "app", tokens,
+                (resource, type) -> pcm);
+        server.expect(method(HttpMethod.POST)).andRespond(withSuccess(
+                "{\"status\":20000000,\"result\":\"原话\"}", MediaType.APPLICATION_JSON));
+        assertThat(provider.transcribeRecording(null, "audio/wav")).isEqualTo(timed);
+        assertThat(provider.transcribeRecording(null, "audio/wav")).isEqualTo(new Transcription("原话"));
+        server.verify();
+    }
+
+    @Test
     void cachesTokenAcrossTranscriptionAndSpeechAndRefreshesItAfterRejection() {
         String base = "https://isi.example.test";
         String tokenUrl = "https://token.example.test/";

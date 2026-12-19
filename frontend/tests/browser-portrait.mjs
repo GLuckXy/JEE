@@ -88,16 +88,23 @@ await page.route('**/*', async route => {
     assert.equal(data.toString('latin1').match(/Content-Disposition:/gi).length,1)
     return ok({...room,state:'ENDED',endReason:'COMPLETED',serverTime:Date.now(),turn:null})
   }
+  if (path.endsWith('/audio/turn-2')) return route.fulfill({body:uploaded,contentType:'audio/wav'})
   if (path.endsWith('/audio/turn-1')) return route.fulfill({body:uploaded,contentType:'audio/wav'})
   if (path.endsWith('/reports/sessions/session-portrait')) return ok({
     sessionId:room.id, mode:'FORMAL', status:'COMPLETED', endedAt:Date.now(), endReason:'COMPLETED',
     effectiveMs:3000,questionCount:1,rule:{weights:{completeness:25,accuracy:30,structure:15,relevance:15,expression:15}},
     summary:{totalScore:82,dimensionScores:{expression:70},summary:'本场完成',answeredCount:1},
-    answers:[{id:'evaluation',sourceId:'turn-1',stage:'INTRODUCTION',question:room.turn.text,audioId:'turn-1',text:'项目',referencePoints:[],effectiveMs:3000,
+    editions:experiment ? [{revision:1,recordedAt:Date.now(),scores:{total:82,dimensions:{expression:75}},marks:[
+      {group:1,criterion:{id:'expression1',dimension:'expression',label:'主线'},finding:{verdict:'met',turnId:'turn-2',quote:'再次核对',reason:'有依据'}},
+      {group:1,criterion:{id:'expression2',dimension:'expression',label:'衔接'},finding:{verdict:'partial',turnId:'turn-2',quote:'核对',reason:'补充过程'}}]}] : [],
+    answers:[{position:1,id:'evaluation',sourceId:'turn-1',stage:'INTRODUCTION',question:room.turn.text,audioId:'turn-1',text:'项目',referencePoints:[],effectiveMs:3000,
       rhythm:{available:true,recordingMs:3000,effectiveSpeechMs:900,questionToSpeechMs:100,score:90,fillerCount:0,longPauses:[{startMs:300,endMs:1900}]},
       evaluation:{expressionReview:{contribution:10.5,maximum:15,adjustment:0,evidence:[],parts:experiment ? [
         {name:'表达清晰度',score:3.5,maximum:5},{name:'表达连贯性',score:2.8,maximum:4},
-        {name:'语音节奏',score:2.1,maximum:3},{name:'应答与恢复',score:2.1,maximum:3,fallback:true}] : undefined},totalScore:82,source:'RULE'}}],retrainLinks:[]})
+        {name:'语音节奏',score:2.1,maximum:3},{name:'应答与恢复',score:2.1,maximum:3,fallback:true}] : undefined},totalScore:82,source:'RULE'}},...(experiment ? [{
+        id:'followup',sourceId:'turn-2',position:1,followUp:true,question:'如何核实',audioId:'turn-2',text:'核对记录。\n再次核对。',referencePoints:[],effectiveMs:3000,
+        rhythm:{available:true,recordingMs:3000,effectiveSpeechMs:1500,questionToSpeechMs:10,score:75,fillerCount:3,longPauses:[],timings:[{startMs:100,endMs:800},{startMs:1400,endMs:2100}]}
+      }] : [])],retrainLinks:[]})
   leaks.push(path)
   return route.abort()
 })
@@ -184,17 +191,29 @@ try {
   if (experiment) {
     await page.getByRole('img',{name:'情绪分布与语音时间轴'}).waitFor()
     await page.getByRole('slider',{name:'查看本题时间点'}).press('End')
-    assert.equal(await page.locator('.parts strong').count(),4)
+    assert.equal(await page.locator('#review-evaluation .parts strong').count(),4)
+    await page.getByLabel('全场表现趋势').getByText('2 追问').click()
+    assert.equal(await page.evaluate(()=>document.activeElement.id),'review-followup')
+    const card = page.locator('#review-followup')
+    await card.getByRole('button',{name:'回听评分原句'}).click()
+    await page.waitForFunction(()=>document.querySelector('#review-followup audio')?.currentTime >= 1.1)
+    await page.waitForFunction(()=>document.querySelector('#review-followup audio')?.paused)
+    assert.ok(await card.locator('audio').evaluate(a=>a.currentTime >= 2.4 && a.currentTime < 3))
+    await card.getByRole('button',{name:'回听整题',exact:true}).click()
+    await page.waitForFunction(()=>document.querySelector('#review-followup audio')?.currentTime < 1)
+    assert.equal(await page.locator('#review-evaluation audio').count(),0)
+    console.log('PASS follow-up evidence, bounded playback, ambiguous quote and trend navigation')
   }
-  await button('回答把握 4 级').click()
+  const rating = page.locator('#review-evaluation').getByRole('button',{name:'回答把握 4 级'})
+  await rating.click()
   if (process.env.PORTRAIT_SCREENSHOTS) await page.screenshot({ path:'test-results/portrait-report.png',fullPage:true })
   await page.reload()
-  await button('回答把握 4 级').waitFor()
-  assert.equal(await button('回答把握 4 级').getAttribute('aria-pressed'),'true')
+  await rating.waitFor()
+  assert.equal(await rating.getAttribute('aria-pressed'),'true')
   await button('回听前后 5 秒').first().click()
   await page.waitForFunction(() => document.querySelector('audio')?.currentTime > 0)
   await button('清除本题本地记录').click()
-  await page.getByText(/没有本题的人像记录/).waitFor()
+  await page.locator('#review-evaluation').getByText(/没有本题的人像记录/).waitFor()
   assert.equal(await page.locator('.flow').count(),0)
   assert.deepEqual(leaks,[])
   assert.deepEqual(errors,[])

@@ -54,17 +54,32 @@ final class IsiSpeechProvider implements SpeechProvider {
 
     @Override
     public String transcribe(Resource audio, String mediaType) {
-        String text = transcribeRecording(audio, mediaType).text();
+        String text = recognize(audio, mediaType, false).text();
         if (text.isBlank()) throw invalid("未识别到可用文字，请重试或手动填写");
         return text;
     }
 
     @Override
     public Transcription transcribeRecording(Resource audio, String mediaType) {
+        // Formal evidence needs sentence boundaries, unavailable on the short audio endpoint.
+        return recognize(audio, mediaType, true);
+    }
+
+    private Transcription recognize(Resource audio, String mediaType, boolean timed) {
         requireCredentials();
         byte[] pcm = converter.apply(audio, mediaType);
         String token = tokens.get();
-        if (pcm.length > 0 && pcm.length <= FfmpegPcmConverter.RATE * 2 * 60) {
+        boolean shortClip = pcm.length > 0 && pcm.length <= FfmpegPcmConverter.RATE * 2 * 60;
+        ResponseStatusException failed = null;
+        if (timed && shortClip) {
+            try {
+                return asr.transcribe(appKey, token, pcm, status -> serviceError("实时转写", status, token));
+            } catch (ResponseStatusException unavailable) {
+                if (Thread.currentThread().isInterrupted()) throw unavailable;
+                failed = unavailable;
+            }
+        }
+        if (shortClip) {
             try {
                 byte[] body = tts.post().uri(base + "/stream/v1/asr?appkey={app}&format=pcm&sample_rate=16000"
                                 + "&enable_punctuation_prediction=true&enable_inverse_text_normalization=true", appKey)
@@ -72,13 +87,14 @@ final class IsiSpeechProvider implements SpeechProvider {
                         .body(pcm).retrieve().body(byte[].class);
                 var response = parse(body);
                 if (response.path("status").asInt() == 20000000 && response.path("result").isTextual()
-                        && !response.path("result").asText().isBlank()) return response.path("result").asText();
+                        && !response.path("result").asText().isBlank()) return new Transcription(response.path("result").asText());
                 if (response.path("status").asInt() == INVALID_TOKEN) tokens.invalidate(token);
             } catch (RestClientException unavailable) {
                 // A project may only have realtime recognition enabled.
                 if (unavailable instanceof RestClientResponseException r && r.getStatusCode().value()==401) tokens.invalidate(token);
             }
         }
+        if (failed != null) throw failed;
         String realtimeToken = tokens.get();
         return asr.transcribe(appKey, realtimeToken, pcm, status -> serviceError("实时转写", status, realtimeToken));
     }

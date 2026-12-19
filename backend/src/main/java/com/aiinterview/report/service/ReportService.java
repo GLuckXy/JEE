@@ -12,7 +12,6 @@ import com.aiinterview.report.service.engine.AnswerEvaluationSnapshot;
 import com.aiinterview.report.service.engine.DimensionWeightParser;
 import com.aiinterview.report.service.engine.DimensionWeights;
 import com.aiinterview.report.service.engine.EvaluationResult;
-import com.aiinterview.report.service.engine.ExpressionReview;
 import com.aiinterview.report.service.engine.ReportAggregator;
 import com.aiinterview.report.service.engine.RuleBasedEvaluator;
 import com.aiinterview.training.service.TrainingService;
@@ -103,7 +102,7 @@ public class ReportService {
                 try {
                     var rule = rules.resolve(input.mode());
                     var dimensionWeights = weights.parse(rule.weights().toString());
-                    var results = formal.parallel(input.answers(), answer -> evaluate(answer, dimensionWeights, false));
+                    var results = formal.parallel(input.answers(), answer -> evaluate(answer, dimensionWeights));
                     var summary = summarize(input, results, dimensionWeights);
                     transactions.executeWithoutResult(transaction -> store.save(user, session, "COMPLETED", rule, summary, results));
                     logs.record(user, "REPORT_GENERATE", session, null);
@@ -209,15 +208,12 @@ public class ReportService {
                 row == null || !"FORMAL".equals(input.mode()) ? List.of() : editions(user,input.sessionId()));
     }
 
-    private ReportStore.Evaluation evaluate(ReportInput.Answer answer, DimensionWeights weights, boolean formal) {
+    private ReportStore.Evaluation evaluate(ReportInput.Answer answer, DimensionWeights weights) {
         EvaluationResult score = null;
         if (answer.answered()) {
             String points = String.join("\n", answer.referencePoints());
-            score = ai.evaluate(answer.question(), points, answer.text(), weights, formal ? answer : null);
-            if (score == null) {
-                score = ruleEvaluator.evaluate(answer.text(), points, answer.topic(), weights, answer.effectiveMs() / 1000);
-                if (formal) ExpressionReview.apply(score, weights, answer, null);
-            }
+            score = ai.evaluate(answer.question(), points, answer.text(), weights);
+            if (score == null) score = ruleEvaluator.evaluate(answer.text(), points, answer.topic(), weights, answer.effectiveMs() / 1000);
         }
         return new ReportStore.Evaluation(UUID.randomUUID().toString(), answer, score);
     }

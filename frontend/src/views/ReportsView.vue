@@ -4,6 +4,8 @@ import { RouterLink, useRoute, useRouter } from 'vue-router'
 import { moduleRequest, showError } from '../api'
 import type { Page } from '../types'
 import PrivateAudio from '../components/PrivateAudio.vue'
+import SessionTrend from '../modules/formal/SessionTrend.vue'
+import { quoteRange } from '../modules/formal/sessionReview'
 import PortraitReview from '../modules/formal/PortraitReview.vue'
 import type { ExpressionReview } from '../modules/formal/portrait'
 import SegmentedControl from '../components/SegmentedControl.vue'
@@ -25,6 +27,7 @@ type Rhythm = {
   effectiveSpeechMs: number
   silenceMs: number
   longPauses: Pause[]
+  timings?: Pause[]
   fillerCount: number
   score: number
   suggestion: string
@@ -76,6 +79,25 @@ const router = useRouter()
 const id = typeof route.params.id === 'string' ? route.params.id : ''
 const rows = ref<History[]>([])
 const report = ref<Report>()
+const players = new Map<string,InstanceType<typeof PortraitReview>>()
+const published = computed(()=>report.value?.editions?.find(e=>e.scores)?.marks ?? [])
+function jump(id:string) {
+  const card = document.getElementById('review-'+id)
+  card?.focus({preventScroll:true})
+  card?.scrollIntoView({block:'start'})
+}
+function locate(mark:Mark) {
+  const answer = report.value?.answers.find(a=>a.sourceId === mark.finding.turnId && a.position === mark.group)
+  if (!answer?.audioId || !mark.finding.quote || !answer.text?.includes(mark.finding.quote)) return
+  return {answer,range:quoteRange(answer,mark.finding.quote)}
+}
+function replay(mark:Mark) {
+  const target = locate(mark)
+  if (!target) return
+  players.forEach(player=>player.stop())
+  jump(target.answer.id)
+  players.get(target.answer.id)?.listen(mark.finding.quote,target.range)
+}
 const page = ref(1)
 const total = ref(0)
 const mode = ref('')
@@ -345,6 +367,9 @@ onBeforeUnmount(() => {
                     <strong>{{ verdicts[mark.finding.verdict] }} · {{ labels[mark.criterion.dimension] }}</strong>
                     {{ mark.criterion.label }}。{{ mark.finding.reason }}
                     <q v-if="mark.finding.quote">{{ mark.finding.quote }}</q>
+                    <el-button v-if="locate(mark)" link type="primary" @click="replay(mark)">
+                      {{ locate(mark)?.range ? '回听评分原句' : '回听整题（无唯一时间）' }}
+                    </el-button>
                   </p>
                 </template>
               </details>
@@ -405,9 +430,10 @@ onBeforeUnmount(() => {
           </template>
         </section>
 
+        <SessionTrend v-if="report.mode === 'FORMAL' && report.summary" :answers="report.answers" :marks="published" @jump="jump" />
         <section v-if="report.answers.length" class="report-answers">
           <h2>逐题回顾</h2>
-          <article v-for="answer in report.answers" :key="answer.id" class="surface report-answer">
+          <article v-for="answer in report.answers" :key="answer.id" :id="'review-'+answer.id" tabindex="-1" style="scroll-margin-top:90px" class="surface report-answer">
             <div class="report-answer__top">
               <span class="report-answer__context mono">
                 {{ answer.topic || stages[answer.stage] }} {{ answer.followUp ? '· 追问' : '' }}
@@ -436,10 +462,20 @@ onBeforeUnmount(() => {
               <span v-if="answer.evaluation?.missingPoints" class="is-warn">待改进 · {{ answer.evaluation.missingPoints }}</span>
             </div>
 
+            <div v-if="published.some(m => m.finding.turnId === answer.sourceId && m.finding.quote)" class="report-suggestions">
+              <strong>本次作答的评分依据</strong>
+              <p v-for="m in published.filter(m => m.finding.turnId === answer.sourceId && m.finding.quote)" :key="m.criterion.id">
+                {{ m.criterion.label }} · {{ verdicts[m.finding.verdict] }}　<q>{{ m.finding.quote }}</q>
+                <el-button v-if="locate(m)" link type="primary" @click="replay(m)">{{ locate(m)?.range ? '回听评分原句' : '回听整题' }}</el-button>
+              </p>
+            </div>
             <PortraitReview v-if="answer.audioId && report.mode === 'FORMAL'"
+              :ref="el => { if (el) players.set(answer.id, el as InstanceType<typeof PortraitReview>); else players.delete(answer.id) }"
               :key="report.sessionId + answer.id" :recording-ms="answer.rhythm?.recordingMs"
               :session-id="report.sessionId" :source-id="answer.sourceId || answer.audioId"
               :audio-path="path + '/audio/' + answer.audioId" :pauses="answer.rhythm?.longPauses ?? []"
+              :criteria="published.filter(m => m.group === answer.position && m.criterion.dimension === 'expression')"
+              :pace="answer.rhythm?.available ? answer.rhythm.score : undefined" :follow-up="answer.followUp"
               :expression="answer.evaluation?.expressionReview" />
             <PrivateAudio
               v-else-if="answer.audioId"

@@ -3,7 +3,6 @@ package com.aiinterview.report.service;
 import com.aiinterview.common.BusinessException;
 import com.aiinterview.common.JsonCodec;
 import com.aiinterview.report.service.engine.DimensionWeightParser;
-import com.aiinterview.report.service.engine.DimensionWeights;
 import com.fasterxml.jackson.databind.JsonNode;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;

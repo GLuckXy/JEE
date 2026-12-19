@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
+import type { Mark } from './sessionReview'
 import AnswerFlow from './AnswerFlow.vue'
 import PrivateAudio from '../../components/PrivateAudio.vue'
 import { useAuth } from '../../stores/auth'
@@ -12,12 +13,24 @@ const props = defineProps<{
   pauses: Interval[]
   recordingMs?: number
   expression?: ExpressionReview
+  criteria?: Mark[]
+  pace?: number
+  followUp?: boolean
 }>()
 const key = reviewKey(useAuth().user?.id ?? '', props.sessionId, props.sourceId)
 const review = ref<Review>(readReview(key))
 const portrait = computed(() => review.value.portrait)
 const clips = computed(() => highlights(portrait.value?.changes ?? [], props.pauses))
 const audio = ref<InstanceType<typeof PrivateAudio>>()
+const chart = ref<InstanceType<typeof AnswerFlow>>()
+const selected = ref('')
+function listen(quote: string, range?: Interval) {
+  selected.value = quote
+  const start = range ? Math.max(0,range.startMs-300) : 0
+  chart.value?.locate(start)
+  void audio.value?.playRange(start, range ? range.endMs+300 : Infinity)
+}
+defineExpose({ listen, stop: () => audio.value?.stop() })
 const questions = { confidence: '回答把握', composure: '从容程度' }
 const error = ref(false)
 
@@ -39,7 +52,8 @@ function play(segment: Interval) {
 </script>
 
 <template>
-  <PrivateAudio ref="audio" :path="audioPath" />
+  <p v-if="selected" class="fine-print" role="status">评分原话「{{ selected }}」</p>
+  <PrivateAudio ref="audio" @progress="chart?.locate($event)" :path="audioPath" />
   <section class="portrait-review" aria-label="人像与表达复盘">
     <div class="review-line">
       <strong>人像与表达复盘</strong>
@@ -55,7 +69,22 @@ function play(segment: Interval) {
       </div>
       <p class="fine-print">分项按各自上限计分，独立证据仅在对应分项内调整。缺少独立测量时沿用文本表达分。</p>
     </template>
-    <AnswerFlow v-if="review.flow" :flow="review.flow" :pauses="pauses" :recording-ms="recordingMs" />
+    <template v-if="!expression && criteria?.length">
+      <div class="parts">
+        <div v-for="mark in criteria" :key="mark.criterion.id">
+          <span>{{ mark.criterion.id === 'expression1' ? '表达清晰度' : '表达连贯性' }} · 题组</span>
+          <strong>{{ mark.finding.verdict === 'met' ? '达到' : mark.finding.verdict === 'partial' ? '部分达到' : '未达到' }}</strong>
+          <small>{{ mark.finding.reason }}</small>
+        </div>
+        <div><span>语音节奏</span><strong>{{ pace == null ? '暂无数据' : pace + ' / 100' }}</strong></div>
+        <div><span>应答与恢复</span>
+          <strong>{{ pauses.length ? pauses.length + ' 处长停顿' : followUp ? '追问作答' : '无可核对的中断' }}</strong>
+          <small>{{ pauses.length ? '回听停顿后第一句话，检查是否接回原问题。' : '检查是否直接回应问题，再补充依据。' }}</small>
+        </div>
+      </div>
+      <p class="fine-print">主答和追问共享题组表达判定。语音节奏与恢复提示供练习使用，均不额外计分。</p>
+    </template>
+    <AnswerFlow v-if="review.flow" ref="chart" @listen="play({startMs:$event,endMs:$event})" :flow="review.flow" :pauses="pauses" :recording-ms="recordingMs" />
     <p v-if="!portrait" class="fine-print">当前标签页没有本题的人像记录。</p>
     <p v-else-if="portrait.state === 'unavailable'" class="fine-print">本题未能加载本地分析模型，语音评分不受影响。</p>
     <p v-else-if="portrait.state !== 'ok'" class="fine-print">有效画面不足，无法比较本题的面部动作。复练时可先在设置页完成校准。</p>
@@ -74,7 +103,7 @@ function play(segment: Interval) {
     <div v-for="item in expression?.evidence" :key="item.kind">
       <strong>{{ item.kind === 'judgment' ? '判断与依据' : '中断后恢复' }} {{ item.points > 0 ? '+' : '' }}{{ item.points }}{{ expression?.parts ? "（建议调整，受分项上限限制）" : "" }}</strong>
       <p>“{{ item.quote }}”　{{ item.reason }}
-        <el-button link type="primary" @click="play(item)">{{ clock(item.startMs) }} 回听依据</el-button>
+        <el-button link type="primary" @click="listen(item.quote,item)">{{ clock(item.startMs) }} 回听依据</el-button>
       </p>
     </div>
     <div class="ratings">

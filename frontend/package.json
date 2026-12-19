@@ -10,7 +10,7 @@
     "test:e2e": "node tests/browser-flow.mjs",
     "test:states": "node tests/browser-states.mjs",
     "test:merge": "node --experimental-strip-types --test tests/merge-parsed.test.mjs",
-    "test:portrait": "node --experimental-strip-types --test tests/portrait.test.mjs tests/expression-filter.test.mjs",
+    "test:portrait": "node --experimental-strip-types --test tests/portrait.test.mjs tests/expression-filter.test.mjs tests/session-review.test.mjs",
     "test:portrait:browser": "node tests/browser-portrait.mjs",
     "test:resume": "node tests/browser-resume-updates.mjs",
     "test:resume:live": "node tests/browser-resume-live.mjs",

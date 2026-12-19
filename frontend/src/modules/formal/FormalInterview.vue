@@ -920,7 +920,7 @@ onUnmounted(() => {
             </div>
           </div>
 
-          <div class="formal-mic-check">
+          <div v-if="!deep" class="formal-mic-check">
             <div class="formal-mic-check__info">
               <div class="formal-mic-check__head">
                 <span class="formal-mic-check__title">人像分析 · 可选</span>
@@ -991,9 +991,9 @@ onUnmounted(() => {
       <div class="formal-progress">
         <div class="formal-progress__meta">
           <span class="muted">面试进行中</span>
-          <label class="flow-choice"><input type="checkbox" :checked="experimental" :disabled="recording || requesting || busy"
+          <label v-if="!deep" class="flow-choice"><input type="checkbox" :checked="experimental" :disabled="recording || requesting || busy"
             @change="enableFlow($event.target.checked)" />声画分析（实验性）</label>
-          <ElButton text :disabled="!camera && !requesting && recording" @click="toggleCamera">
+          <ElButton v-if="!deep" text :disabled="!camera && !requesting && recording" @click="toggleCamera">
             {{ requesting ? '取消开启' : camera ? '关闭摄像头' : '开启摄像头' }}
           </ElButton>
         </div>
