@@ -1,5 +1,7 @@
 package com.aiinterview.voice.service;
 
+import com.aiinterview.common.Transcription;
+
 import com.aiinterview.voice.persistence.VoiceAssetMapper;
 import java.io.IOException;
 import java.nio.file.Files;
@@ -45,7 +47,7 @@ public class VoiceService {
         this.speech = speech.getIfAvailable(VoiceService::unconfiguredSpeech);
     }
 
-    public String transcribeRecording(byte[] audio, String mediaType) {
+    public Transcription transcribeRecording(byte[] audio, String mediaType) {
         return speech.transcribeRecording(new ByteArrayResource(audio), mediaType);
     }
 

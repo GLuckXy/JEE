@@ -1,5 +1,7 @@
 package com.aiinterview.voice.integration.isi;
 
+import com.aiinterview.common.Transcription;
+
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.net.URI;
@@ -56,9 +58,9 @@ class IsiRealtimeTranscriberTest {
                 event("TranscriptionStarted", "{}");
             } else {
                 assertThat(frames).containsExactly(3_200, 3_200, 2);
-                event("SentenceEnd", "{\"index\":2,\"result\":\"最后一句。\"}");
+                event("SentenceEnd", "{\"index\":2,\"result\":\"最后一句。\",\"begin_time\":100,\"time\":199}");
                 event("TranscriptionResultChanged", "{\"index\":1,\"result\":\"中间结果\"}");
-                event("SentenceEnd", "{\"index\":1,\"result\":\"第一句。\"}");
+                event("SentenceEnd", "{\"index\":1,\"result\":\"第一句。\",\"begin_time\":0,\"time\":94}");
                 event("TranscriptionCompleted", "{}");
             }
             return CompletableFuture.completedFuture(socket);
@@ -70,8 +72,9 @@ class IsiRealtimeTranscriberTest {
             return CompletableFuture.completedFuture(socket);
         });
 
-        assertThat(asr.transcribe("test-app", "test+token", pcm, this::failure))
-                .isEqualTo("第一句。\n最后一句。");
+        var result = asr.transcribe("test-app", "test+token", pcm, this::failure);
+        assertThat(result.text()).isEqualTo("第一句。\n最后一句。");
+        assertThat(result.timings()).containsExactly(new Transcription.Timing(0,94), new Transcription.Timing(100,199));
         var start = commands.get(0);
         var stop = commands.get(1);
         assertThat(start.at("/header/name").asText()).isEqualTo("StartTranscription");

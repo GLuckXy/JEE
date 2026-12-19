@@ -1,6 +1,8 @@
 package com.aiinterview.voice.integration.isi;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
+import com.aiinterview.common.Transcription;
+import java.util.List;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import java.net.http.HttpClient;
@@ -33,7 +35,7 @@ final class IsiRealtimeTranscriber {
         this.endpoint = endpoint;
     }
 
-    String transcribe(String appKey, String token, byte[] pcm, IntFunction<ResponseStatusException> serviceError) {
+    Transcription transcribe(String appKey, String token, byte[] pcm, IntFunction<ResponseStatusException> serviceError) {
         var uri = UriComponentsBuilder.fromUriString(endpoint).queryParam("token", "{token}")
                 .encode().buildAndExpand(token).toUri();
         var events = new TaskEvents(serviceError);
@@ -62,7 +64,7 @@ final class IsiRealtimeTranscriber {
                 events.stopRequested = true;
                 await(socket.sendText(command(appKey, taskId, "StopTranscription").toString(), true), deadline, 5);
             }
-            String text = await(events.completed, deadline, 12);
+            var text = await(events.completed, deadline, 12);
             socket.sendClose(WebSocket.NORMAL_CLOSURE, "").orTimeout(1, TimeUnit.SECONDS).exceptionally(error -> null).join();
             return text;
         } catch (TimeoutException error) {
@@ -113,9 +115,10 @@ final class IsiRealtimeTranscriber {
 
     private static final class TaskEvents implements WebSocket.Listener {
         private final CompletableFuture<Void> started = new CompletableFuture<>();
-        private final CompletableFuture<String> completed = new CompletableFuture<>();
+        private final CompletableFuture<Transcription> completed = new CompletableFuture<>();
         private final StringBuilder message = new StringBuilder();
         private final TreeMap<Integer, String> sentences = new TreeMap<>();
+        private final TreeMap<Integer, Transcription.Timing> timings = new TreeMap<>();
         private final IntFunction<ResponseStatusException> serviceError;
         private volatile boolean stopRequested;
 
@@ -153,10 +156,15 @@ final class IsiRealtimeTranscriber {
                     var payload = event.path("payload");
                     int index = payload.path("index").asInt();
                     String text = payload.path("result").asText("").strip();
-                    if (index > 0 && !text.isEmpty()) sentences.put(index, text);
+                    if (index > 0 && !text.isEmpty()) {
+                        sentences.put(index, text);
+                        timings.put(index, new Transcription.Timing(payload.path("begin_time").asLong(-1),
+                                payload.path("time").asLong(-1)));
+                    }
                 }
                 case "TranscriptionCompleted" -> {
-                    if (stopRequested) completed.complete(String.join("\n", sentences.values()));
+                    if (stopRequested) completed.complete(new Transcription(String.join("\n", sentences.values()),
+                            List.copyOf(timings.values())));
                     else fail(gatewayError("提前结束，可用原录音重试"));
                 }
                 default -> { }

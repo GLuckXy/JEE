@@ -1,6 +1,7 @@
 package com.aiinterview.formal.integration;
 
 import com.aiinterview.formal.service.SpeechTranscriber;
+import com.aiinterview.common.Transcription;
 import com.aiinterview.voice.service.VoiceService;
 import org.springframework.stereotype.Component;
 
@@ -14,7 +15,7 @@ public class SpeechTranscriberAdapter implements SpeechTranscriber {
 
     @Override public boolean available() { return voice.status().asrConfigured(); }
 
-    @Override public String transcribe(byte[] audio, String mediaType) {
+    @Override public Transcription transcribe(byte[] audio, String mediaType) {
         return voice.transcribeRecording(audio, mediaType);
     }
 }

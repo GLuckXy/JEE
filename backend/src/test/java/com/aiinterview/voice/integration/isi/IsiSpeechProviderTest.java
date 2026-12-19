@@ -1,5 +1,7 @@
 package com.aiinterview.voice.integration.isi;
 
+import com.aiinterview.common.Transcription;
+
 import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
@@ -43,7 +45,7 @@ class IsiSpeechProviderTest {
         var asr = mock(IsiRealtimeTranscriber.class);
         byte[] pcm = new byte[75 * 32000];
         when(asr.transcribe(eq("test-app-key"), eq("test-token"), same(pcm), any()))
-                .thenReturn("第一句。\n最后一句。");
+                .thenReturn(new Transcription("第一句。\n最后一句。"));
         var provider = new IsiSpeechProvider(asr, client, base, "test-app-key", tokens,
                 (resource, type) -> pcm);
         server.expect(requestTo(tokenUrl)).andExpect(method(HttpMethod.POST)).andExpect(request -> {

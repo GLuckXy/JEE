@@ -3,6 +3,7 @@ package com.aiinterview.report.service;
 import com.aiinterview.common.BusinessException;
 import com.aiinterview.common.JsonCodec;
 import com.aiinterview.report.service.engine.DimensionWeightParser;
+import com.aiinterview.report.service.engine.DimensionWeights;
 import com.fasterxml.jackson.databind.JsonNode;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
@@ -44,10 +45,16 @@ public class EvaluationRules {
     }
 
     public Rule resolve(String mode) {
-        return jdbc.query("""
+        var published = jdbc.query("""
                 SELECT * FROM rp_evaluation_rule WHERE enabled = TRUE AND published = TRUE AND mode_scope IN (?, 'ALL')
                 ORDER BY CASE WHEN mode_scope = ? THEN 0 ELSE 1 END, updated_at DESC, id DESC LIMIT 1
-                """, mapper, mode, mode).stream().findFirst().orElseGet(() -> new Rule(null, "默认五维规则", "ALL",
+                """, mapper, mode, mode).stream().findFirst();
+        // The built-in formal preset takes precedence over a generic ALL rule.
+        if ("FORMAL".equals(mode) && published.filter(rule -> "FORMAL".equals(rule.modeScope())).isEmpty()) {
+            var formal = new DimensionWeights(25, 30, 15, 15, 15);
+            return new Rule(null, "正式模拟五维规则", "FORMAL", jsonTree(weights.format(formal)), true, true, 0);
+        }
+        return published.orElseGet(() -> new Rule(null, "默认五维规则", "ALL",
                 jsonTree(weights.format(weights.defaultWeights())), true, true, 0));
     }
 

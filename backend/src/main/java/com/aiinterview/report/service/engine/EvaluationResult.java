@@ -32,4 +32,6 @@ public class EvaluationResult {
     private String suggestions;
 
     private String source;
+
+    private ExpressionReview expressionReview;
 }

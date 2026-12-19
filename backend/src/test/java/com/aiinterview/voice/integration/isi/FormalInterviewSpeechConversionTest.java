@@ -1,5 +1,7 @@
 package com.aiinterview.voice.integration.isi;
 
+import com.aiinterview.common.Transcription;
+
 import com.aiinterview.formal.service.ModelClient;
 import com.aiinterview.user.persistence.User;
 import com.aiinterview.user.persistence.UserMapper;
@@ -93,10 +95,10 @@ class FormalInterviewSpeechConversionTest {
         byte[] projectWav = FfmpegPcmConverterTest.sampleWav((byte) 0x56, (byte) 0x78);
 
         when(asr.transcribe(eq("formal-test-app"), eq("formal-test-token"), eq(introWav), any()))
-                .thenReturn("你好，我叫测试同学，主要负责后端接口开发。");
+                .thenReturn(new Transcription("你好，我叫测试同学，主要负责后端接口开发。"));
         when(asr.transcribe(eq("formal-test-app"), eq("formal-test-token"), eq(projectWav), any()))
                 .thenThrow(new IllegalStateException("temporary ASR outage"))
-                .thenReturn("我通过慢查询日志定位索引问题并优化了接口耗时。");
+                .thenReturn(new Transcription("我通过慢查询日志定位索引问题并优化了接口耗时。"));
 
         String root = "/api/formal-interviews";
         JsonNode session = parse(send(post(root), student, Map.of("roleId", jobId, "projectId", projectId))

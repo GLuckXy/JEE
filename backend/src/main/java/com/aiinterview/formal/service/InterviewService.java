@@ -1,6 +1,7 @@
 package com.aiinterview.formal.service;
 
 import com.aiinterview.formal.domain.InterviewProblem;
+import com.aiinterview.common.Transcription;
 import com.aiinterview.formal.domain.InterviewRecords;
 import com.aiinterview.formal.domain.InterviewSession;
 import com.aiinterview.formal.persistence.SqlInterviewStore;
@@ -174,10 +175,10 @@ public final class InterviewService implements InterviewRecords {
         if (isCurrent(session, turnId, AUDIO_SAVED)) {
             Audio audio = store.audio(studentId, id, turnId)
                     .orElseThrow(() -> InterviewProblem.notFound("当前设备上找不到原录音，请在上传录音的设备上重试"));
-            String transcript;
+            Transcription result;
             try {
-                transcript = speech.transcribe(audio.bytes(), audio.mediaType()).strip();
-                if (transcript.length() > 12_000) {
+                result = speech.transcribe(audio.bytes(), audio.mediaType());
+                if (result.text().length() > 12_000) {
                     throw InterviewProblem.speechUnavailable();
                 }
             } catch (RuntimeException e) {
@@ -187,9 +188,10 @@ public final class InterviewService implements InterviewRecords {
                 var current = tx.session();
                 if (isCurrent(current, turnId, AUDIO_SAVED)) {
                     var turn = current.current();
-                    turn.transcript = transcript;
-                    turn.status = transcript.isEmpty() ? NO_ANSWER : TRANSCRIBED;
-                    turn.rhythm = rhythm.analyze(audio.bytes(), audio.mediaType(), turn.shownAt, turn.startedAt, transcript);
+                    turn.transcript = result.text();
+                    turn.status = result.text().isEmpty() ? NO_ANSWER : TRANSCRIBED;
+                    turn.rhythm = rhythm.analyze(audio.bytes(), audio.mediaType(), turn.shownAt, turn.startedAt, result.text())
+                            .withTimings(result.timings());
                     if ((turn.question.stage() == Stage.PROJECT || turn.question.stage() == Stage.TECHNICAL)
                             && followUpsUsed(current) < 2
                             && turn.status == TRANSCRIBED && current.endAfterUpload == null

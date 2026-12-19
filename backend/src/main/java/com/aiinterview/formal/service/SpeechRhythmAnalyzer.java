@@ -53,7 +53,7 @@ public final class SpeechRhythmAnalyzer {
         int firstVoice = firstVoicedFrame(voiced);
         if (firstVoice < 0) {
             return new SpeechRhythm(true, -1, recordingMs, 0, recordingMs, List.of(), fillers(transcript), 0,
-                    "录音中没有检测到稳定的人声。请检查麦克风、音量和环境后重新作答。");
+                    "录音中没有检测到稳定的人声。请检查麦克风、音量和环境后重新作答。", List.of());
         }
 
         long effectiveSpeechMs = 0;
@@ -70,7 +70,7 @@ public final class SpeechRhythmAnalyzer {
         int fillerCount = fillers(transcript);
         int score = score(questionToSpeechMs, recordingMs, effectiveSpeechMs, pauses, fillerCount);
         return new SpeechRhythm(true, questionToSpeechMs, recordingMs, effectiveSpeechMs, silenceMs, pauses,
-                fillerCount, score, advice(questionToSpeechMs, recordingMs, effectiveSpeechMs, pauses, fillerCount));
+                fillerCount, score, advice(questionToSpeechMs, recordingMs, effectiveSpeechMs, pauses, fillerCount), List.of());
     }
 
     private List<SpeechRhythm.Pause> pauses(boolean[] voiced, int samplesPerFrame, int totalSamples, int sampleRate) {

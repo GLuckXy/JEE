@@ -4,10 +4,19 @@ import { RouterLink, useRoute, useRouter } from 'vue-router'
 import { moduleRequest, showError } from '../api'
 import type { Page } from '../types'
 import PrivateAudio from '../components/PrivateAudio.vue'
+import PortraitReview from '../modules/formal/PortraitReview.vue'
+import type { ExpressionReview } from '../modules/formal/portrait'
 import SegmentedControl from '../components/SegmentedControl.vue'
 
 type History = { sessionId: string; mode: string; endedAt: number; status: string }
-type Score = { totalScore: number; source: string; coveredPoints: string; missingPoints: string; suggestions: string }
+type Score = {
+  totalScore: number
+  source: string
+  coveredPoints: string
+  missingPoints: string
+  suggestions: string
+  expressionReview?: ExpressionReview
+}
 type Pause = { startMs: number; endMs: number }
 type Rhythm = {
   available: boolean
@@ -22,6 +31,7 @@ type Rhythm = {
 }
 type Answer = {
   id: string
+  sourceId: string
   categoryId: number | null
   topic: string | null
   stage: string
@@ -40,6 +50,7 @@ type Answer = {
 }
 type Link = { id: string; targetSessionId: string }
 type Report = History & {
+  rule?: { weights: Record<string, number> }
   endReason: string
   effectiveMs: number
   questionCount: number
@@ -99,6 +110,12 @@ const stages: Record<string, string> = {
 
 const path = `/reports/sessions/${encodeURIComponent(id)}`
 const dimensions = computed(() => Object.entries(report.value?.summary?.dimensionScores ?? {}))
+const expressionWeight = computed(() => {
+  const weights = report.value?.rule?.weights
+  if (!weights) return null
+  const sum = Object.values(weights).reduce((a,b) => a + b, 0)
+  return sum > 0 ? Number(((weights.expression ?? 0) * 100 / sum).toFixed(2)) : null
+})
 const lowestDimension = computed(
   () =>
     dimensions.value.reduce<[string, number] | undefined>(
@@ -313,6 +330,9 @@ onBeforeUnmount(() => {
 
             <div class="report-dimensions-section">
               <h3>五维评分</h3>
+              <p v-if="report.mode === 'FORMAL' && expressionWeight != null" class="fine-print">
+                本场表达权重 {{ expressionWeight }}%，摄像头画面不参与评分。
+              </p>
               <ul class="report-dimensions" aria-label="五维评分">
                 <li
                   v-for="([key, score], index) in dimensions"
@@ -391,10 +411,12 @@ onBeforeUnmount(() => {
               <span v-if="answer.evaluation?.missingPoints" class="is-warn">遗漏：{{ answer.evaluation.missingPoints }}</span>
             </div>
 
-            <PrivateAudio
-              v-if="answer.audioId"
-              :path="report.mode === 'FORMAL' ? path + '/audio/' + answer.audioId : '/voice/audio/' + answer.audioId"
-            />
+            <PortraitReview v-if="answer.audioId && report.mode === 'FORMAL'"
+              :key="report.sessionId + answer.id" :recording-ms="answer.rhythm?.recordingMs"
+              :session-id="report.sessionId" :source-id="answer.sourceId || answer.audioId"
+              :audio-path="path + '/audio/' + answer.audioId" :pauses="answer.rhythm?.longPauses ?? []"
+              :expression="answer.evaluation?.expressionReview" />
+            <PrivateAudio v-else-if="answer.audioId" :path="'/voice/audio/' + answer.audioId" />
 
             <section v-if="report.mode === 'FORMAL' && answer.rhythm?.available" class="rhythm-card" aria-label="答题节奏分析">
               <p class="rhythm-card__title num"><strong>作答节奏：{{ answer.rhythm.score }} 分</strong></p>

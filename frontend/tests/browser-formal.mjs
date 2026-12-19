@@ -29,6 +29,8 @@ try {
   await page.getByRole('button', { name: '检查麦克风并开始' }).click()
   await page.getByText('请听面试官提问').waitFor()
   await page.getByText('浏览器阻止了自动播放，请点击播放器播放。').waitFor()
+  const audioSrc = await page.getByLabel('面试官提问录音').getAttribute('src')
+  assert.ok(audioSrc && audioSrc.startsWith('blob:'), `expected blob audio src, got ${audioSrc}`)
   assert.deepEqual(requests[0], { roleId: 1, resumeId: 'resume-1' })
   assert.deepEqual(requests[1], { text: '请介绍你的项目。', voice: 'xiaogang', speechRate: 80 })
   assert.equal(await page.getByText('项目深挖').count(), 0)

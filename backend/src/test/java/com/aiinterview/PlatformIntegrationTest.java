@@ -5,6 +5,7 @@ import com.aiinterview.report.service.engine.ReportAggregator;
 import com.aiinterview.user.persistence.User;
 import com.aiinterview.user.persistence.UserMapper;
 import com.aiinterview.voice.service.SpeechProvider;
+import com.aiinterview.common.Transcription;
 import com.baomidou.mybatisplus.core.conditions.update.UpdateWrapper;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -213,7 +214,8 @@ class PlatformIntegrationTest {
             return json.createObjectNode().put("question", "面试问题" + calls.incrementAndGet() + "？");
         });
         when(speech.transcribeRecording(any(), anyString())).thenThrow(new IllegalStateException("transcriber unavailable"))
-                .thenReturn("本人实现业务接口，用事务隔离避免脏读，并测试了持久化结果。");
+                .thenReturn(new Transcription("本人实现业务接口，用事务隔离避免脏读，并测试了持久化结果。",
+                        List.of(new Transcription.Timing(25, 990))));
         send(post(root), outsider, request).andExpect(status().isNotFound());
         var options = good(get(root + "/options"), student, null);
         assertThat(options.at("/projects").path(0).path("id").asText()).isNotBlank();
@@ -251,6 +253,10 @@ class PlatformIntegrationTest {
         String reportPath = "/api/reports/sessions/" + sessionId;
         var report = waitForReport(student, reportPath);
         assertThat(report.path("answers")).hasSize(14);
+        assertThat(report.at("/rule/weights/expression").asInt()).isEqualTo(15);
+        assertThat(report.at("/rule/weights/completeness").asInt()).isEqualTo(25);
+        assertThat(report.at("/answers/0/sourceId").asText()).isEqualTo(introId);
+        assertThat(report.at("/answers/0/rhythm/timings/0/startMs").asInt()).isEqualTo(25);
         assertThat(report.at("/answers/0/question").asText()).isEqualTo("结合目标岗位，请做一段简短的自我介绍。");
         assertThat(report.path("answers").findValuesAsText("stage").stream().filter("PROJECT"::equals)).hasSize(6);
         assertThat(report.path("answers").findValuesAsText("stage").stream().filter("TECHNICAL"::equals)).hasSize(6);

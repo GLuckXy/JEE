@@ -1,6 +1,7 @@
 package com.aiinterview.voice.integration.isi;
 
 import com.aiinterview.voice.service.SpeechProvider;
+import com.aiinterview.common.Transcription;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.io.IOException;
@@ -44,13 +45,13 @@ final class IsiSpeechProvider implements SpeechProvider {
 
     @Override
     public String transcribe(Resource audio, String mediaType) {
-        String text = transcribeRecording(audio, mediaType);
+        String text = transcribeRecording(audio, mediaType).text();
         if (text.isBlank()) throw invalid("未识别到可用文字，请重试或手动填写");
         return text;
     }
 
     @Override
-    public String transcribeRecording(Resource audio, String mediaType) {
+    public Transcription transcribeRecording(Resource audio, String mediaType) {
         requireCredentials();
         byte[] pcm = converter.apply(audio, mediaType);
         String token = tokens.get();

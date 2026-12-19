@@ -6,6 +6,7 @@ import { TOKEN_KEY } from '../../api'
 import { useAuth } from '../../stores/auth'
 import { createFormalApi } from './formalApi.js'
 import { toPcmWav } from '../voice/wav.js'
+import { usePortrait } from './usePortrait'
 
 const route = useRoute()
 const auth = useAuth()
@@ -42,6 +43,8 @@ const canEscapeLongWait = computed(() => Boolean(
   busy.value && session.value?.id && ['submit', 'upload', 'retry'].includes(busyAction.value) && busyElapsedSeconds.value >= 45
 ))
 const recording = ref(false)
+const { experimental, enableFlow, video, camera, requesting, notice, calibrated, toggle: toggleCamera } =
+  usePortrait(() => auth.user?.id, recording, () => stream, session)
 const pending = ref(null)
 const now = ref(Date.now())
 const urgentAnnouncement = ref('')
@@ -830,6 +833,25 @@ onUnmounted(() => {
             </div>
           </div>
 
+          <div class="formal-mic-check">
+            <div class="formal-mic-check__info">
+              <div class="formal-mic-check__head">
+                <span class="formal-mic-check__title">人像分析 · 可选</span>
+                <a class="inline-link" href="/assets/portrait-test.html" target="_blank" rel="noopener">打开表情识别测试 ↗</a>
+              </div>
+              <p class="formal-mic-check__desc">画面仅在浏览器处理，不保存或上传视频。逐题摘要只留在当前标签页，不影响评分。</p>
+              <label class="flow-choice"><input type="checkbox" :checked="experimental" :disabled="requesting || busy"
+                @change="enableFlow($event.target.checked)" />声画分析（实验性）</label>
+              <p class="fine-print">开启后使用摄像头和答题麦克风，报告可查看逐题情绪流图和语音时间轴。仅供复盘，表情不计分。</p>
+              <p v-if="notice" class="fine-print" role="status">{{ notice }}</p>
+              <p v-else-if="camera" class="fine-print" role="status">
+                {{ calibrated ? '已完成校准，可以开始模拟。' : '请自然说话约 10 秒进行校准，也可以直接开始，在作答时继续校准。' }}
+              </p>
+            </div>
+            <video v-if="camera" ref="video" class="portrait-preview" aria-label="摄像头预览" autoplay muted playsinline />
+            <ElButton @click="toggleCamera">{{ requesting ? '取消开启' : camera ? '关闭摄像头' : '开启摄像头' }}</ElButton>
+          </div>
+
           <div class="formal-actions formal-actions--between">
             <div class="formal-actions__left">
               <ElButton
@@ -880,7 +902,14 @@ onUnmounted(() => {
         <span v-if="activeRoleName" class="formal-context__item">{{ activeRoleName }}</span>
       </div>
       <div class="formal-progress">
-        <div class="formal-progress__meta"><span class="muted">面试进行中</span></div>
+        <div class="formal-progress__meta">
+          <span class="muted">面试进行中</span>
+          <label class="flow-choice"><input type="checkbox" :checked="experimental" :disabled="recording || requesting || busy"
+            @change="enableFlow($event.target.checked)" />声画分析（实验性）</label>
+          <ElButton text :disabled="!camera && !requesting && recording" @click="toggleCamera">
+            {{ requesting ? '取消开启' : camera ? '关闭摄像头' : '开启摄像头' }}
+          </ElButton>
+        </div>
         <div v-if="hasMoreMenuItems" class="session-tools">
           <ElDropdown trigger="click" placement="bottom-end" :disabled="busy">
             <ElButton text :disabled="busy" class="formal-more-btn">
@@ -899,19 +928,24 @@ onUnmounted(() => {
           </ElDropdown>
         </div>
       </div>
-      <h1 ref="turnHeadingRef" tabindex="-1" class="formal-question">
-        {{ showSubtitle || !voiceStatus?.ttsConfigured || speechError ? session.turn.text : '请听面试官提问' }}
-      </h1>
-      <div class="formal-actions">
-        <template v-if="voiceStatus?.ttsConfigured">
-          <ElButton :loading="speechLoading" :disabled="recording || session.state !== 'READY'" @click="speakQuestion">重新播报</ElButton>
-          <audio v-if="speechUrl" ref="speechElement" controls aria-label="面试官提问录音" @play="speechNeedsPlay = false" />
-          <span v-if="speechNeedsPlay" class="fine-print">浏览器阻止了自动播放，请点击播放器播放。</span>
-        </template>
-        <ElButton text @click="showSubtitle = !showSubtitle">{{ showSubtitle ? '隐藏文字' : '显示文字' }}</ElButton>
-        <span v-if="speechError" role="alert" class="fine-print">{{ speechError }}</span>
+      <p v-if="notice" class="fine-print" role="status">{{ notice }}</p>
+      <div class="portrait-layout">
+        <div class="portrait-question">
+          <h1 ref="turnHeadingRef" tabindex="-1" class="formal-question">
+            {{ showSubtitle || !voiceStatus?.ttsConfigured || speechError ? session.turn.text : '请听面试官提问' }}
+          </h1>
+          <div class="formal-actions">
+            <template v-if="voiceStatus?.ttsConfigured">
+              <ElButton :loading="speechLoading" :disabled="recording || session.state !== 'READY'" @click="speakQuestion">重新播报</ElButton>
+              <audio v-if="speechUrl" ref="speechElement" :src="speechUrl" controls aria-label="面试官提问录音" @play="speechNeedsPlay = false" />
+              <span v-if="speechNeedsPlay" class="fine-print">浏览器阻止了自动播放，请点击播放器播放。</span>
+            </template>
+            <ElButton text @click="showSubtitle = !showSubtitle">{{ showSubtitle ? '隐藏文字' : '显示文字' }}</ElButton>
+            <span v-if="speechError" role="alert" class="fine-print">{{ speechError }}</span>
+          </div>
+        </div>
+        <video v-if="camera" ref="video" class="portrait-preview" aria-label="摄像头预览" autoplay muted playsinline />
       </div>
-
       <div class="formal-timer num" :class="{ 'is-recording': recording && !isUrgent, 'is-urgent': isUrgent }">
         <div class="formal-timer__primary">
           <span class="formal-timer__label">
@@ -977,3 +1011,24 @@ onUnmounted(() => {
     </div>
   </main>
 </template>
+
+<style scoped>
+.flow-choice { display: inline-flex; align-items: center; gap: 5px; font-size: 13px; cursor: pointer; }
+.formal-progress__meta { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.portrait-layout { display: flex; align-items: flex-start; gap: 16px; }
+.portrait-question { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.portrait-question audio { max-width: 100%; }
+.portrait-preview {
+  width: min(224px, 100%);
+  aspect-ratio: 4 / 3;
+  object-fit: contain;
+  transform: scaleX(-1);
+  border-radius: var(--r-md);
+  background: var(--navy);
+}
+.portrait-layout video { margin-top: 16px; }
+@media (max-width: 720px) {
+  .portrait-layout { flex-direction: column; align-items: stretch; }
+  .portrait-layout video { align-self: center; margin-top: 0; width: min(160px, 100%); }
+}
+</style>

@@ -8,6 +8,14 @@ const difficulty = { EASY: '基础', MEDIUM: '进阶', HARD: '综合' }
 const modes = { ALL: '全部训练', NORMAL: '普通训练', SPECIAL: '专项训练', FORMAL: '正式模拟' }
 const weightLabels = { completeness: '完整性', accuracy: '准确性', structure: '结构', relevance: '相关性', expression: '表达' }
 const defaults = { completeness: 30, accuracy: 30, structure: 15, relevance: 15, expression: 10 }
+const formalDefaults = { ...defaults, completeness: 25, expression: 15 }
+function changeScope(scope) {
+  if (itemId.value) return
+  const weights = form.value.weights
+  if ([defaults, formalDefaults].some(preset => Object.keys(defaults).every(key => weights[key] === preset[key]))) {
+    form.value.weights = { ...(scope === 'FORMAL' ? formalDefaults : defaults) }
+  }
+}
 const fields = {
   jobs: [['name', '岗位名称'], ['description', '岗位简介', 2000], ['requirements', '岗位要求', 4000], ['interviewFocus', '面试重点', 4000]],
   categories: [['name', '分类名称'], ['description', '分类说明', 1000]],
@@ -341,7 +349,7 @@ onMounted(load)
         </template>
         <template v-if="tab === 'rules'">
           <el-form-item label="适用模式">
-            <el-select v-model="form.modeScope">
+            <el-select v-model="form.modeScope" @change="changeScope">
               <el-option v-for="[key, label] in Object.entries(modes)" :key="key" :value="key" :label="label" />
             </el-select>
           </el-form-item>
