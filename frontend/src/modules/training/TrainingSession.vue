@@ -12,6 +12,14 @@ const router = useRouter()
 const id = String(route.params.id)
 const session = ref(null)
 const draft = ref('')
+const transcription = ref(null)
+const transcriptOptions = computed(() => {
+  if (!transcription.value) return []
+  const { rawText, text } = transcription.value
+  const options = [{ label: '原始转写', text: rawText }]
+  if (text !== rawText) options.push({ label: '纠错结果', text })
+  return options
+})
 const audioId = ref(null)
 const pendingAudio = shallowRef(null)
 const voice = ref()
@@ -51,6 +59,10 @@ function draftInput() {
 }
 
 function accept(result, hydrate = true) {
+  if (hydrate && (result.position !== session.value?.position || result.roundNumber !== session.value?.roundNumber
+      || result.draftAudioId !== audioId.value || result.phase !== 'ANSWERING')) {
+    transcription.value = null
+  }
   if (session.value) {
     const known = new Map(session.value.answers.map((item) => [item.id, item]))
     result = {
@@ -100,6 +112,7 @@ function scheduleSave() {
 }
 
 function clearAudio() {
+  transcription.value = null
   audioId.value = null
   pendingAudio.value = null
   scheduleSave()
@@ -177,9 +190,17 @@ function transcribe() {
     await upload()
     accept(await api.draft(id, draftInput()))
     const result = await api.transcribe(id, { ...cursor(), audioId: audioId.value })
-    draft.value = result.text.slice(0, 8000)
-    status.value = '转写完成，请校对文字，再提交本题。'
+    const hasDraft = !!draft.value.trim()
+    transcription.value = { rawText: result.rawText ?? result.text, text: result.text }
+    if (!hasDraft) useTranscript(result.text)
+    else status.value = '已保留当前草稿。展开转写结果可查看或替换。'
   })
+}
+
+function useTranscript(text) {
+  draft.value = text.slice(0, 8000)
+  status.value = text.length > 8000 ? '已填入前 8000 字，请校对后提交。' : '已填入转写结果，请校对后提交。'
+  scheduleSave()
 }
 
 function speak() {
@@ -405,6 +426,15 @@ onBeforeUnmount(() => {
                 :disabled="!active || !!busy"
                 @input="scheduleSave"
               />
+              <details v-if="transcription" class="surface-sunken transcript-review">
+                <summary>{{ transcription.text === transcription.rawText ? '查看转写结果' : '对照原文与术语纠错结果' }}</summary>
+                <section v-for="item in transcriptOptions" :key="item.label">
+                  <strong>{{ item.label }}</strong>
+                  <p>{{ item.text }}</p>
+                  <ElButton :disabled="!active || !!busy || recording || draft === item.text"
+                    @click="useTranscript(item.text)">用{{ item.label }}替换草稿</ElButton>
+                </section>
+              </details>
             </div>
           </template>
 
@@ -503,3 +533,10 @@ onBeforeUnmount(() => {
     </div>
   </main>
 </template>
+
+<style scoped>
+.transcript-review { margin-top: 10px; padding: 12px; }
+.transcript-review summary { cursor: pointer; }
+.transcript-review section { margin-top: 12px; }
+.transcript-review p { white-space: pre-wrap; overflow-wrap: anywhere; }
+</style>

@@ -5,6 +5,7 @@ import com.aiinterview.training.service.EvaluationService;
 import com.aiinterview.training.service.QuestionBank;
 import com.aiinterview.training.service.TrainingService;
 import com.aiinterview.voice.service.VoiceService;
+import com.aiinterview.voice.service.TranscriptCorrector;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import java.util.List;
@@ -21,14 +22,16 @@ class TrainingController {
     private final TrainingService training;
     private final EvaluationService evaluation;
     private final VoiceService voice;
+    private final TranscriptCorrector corrector;
 
     TrainingController(CurrentUser currentUser, QuestionBank bank, TrainingService training,
-                       EvaluationService evaluation, VoiceService voice) {
+                       EvaluationService evaluation, VoiceService voice, TranscriptCorrector corrector) {
         this.currentUser = currentUser;
         this.bank = bank;
         this.training = training;
         this.evaluation = evaluation;
         this.voice = voice;
+        this.corrector = corrector;
     }
 
     @GetMapping("/roles")
@@ -89,14 +92,14 @@ class TrainingController {
     }
 
     @PostMapping("/sessions/{id}/transcribe")
-    Map<String, String> transcribe(@PathVariable String id, @RequestBody Transcribe input,
+    TranscriptCorrector.Result transcribe(@PathVariable String id, @RequestBody Transcribe input,
                                    HttpServletRequest request, HttpServletResponse response) {
         String owner = owner(request, response);
-        String ticket = training.beginAsr(owner, id, input);
+        var attempt = training.beginAsr(owner, id, input);
         try {
-            return Map.of("text", voice.transcribe(owner, input.audioId()));
+            return corrector.correct(voice.transcribe(owner, input.audioId()), attempt.context());
         } finally {
-            training.finishAsr(owner, id, ticket);
+            training.finishAsr(owner, id, attempt.ticket());
         }
     }
 

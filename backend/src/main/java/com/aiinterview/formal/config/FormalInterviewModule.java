@@ -1,6 +1,7 @@
 package com.aiinterview.formal.config;
 
 import com.aiinterview.formal.integration.DeepSeekClient;
+import com.aiinterview.voice.service.TranscriptCorrector;
 import com.aiinterview.formal.persistence.SqlInterviewStore;
 import com.aiinterview.formal.service.InterviewCatalog;
 import com.aiinterview.formal.service.InterviewService;
@@ -40,10 +41,10 @@ public class FormalInterviewModule {
 
     @Bean
     InterviewService formalInterviewService(InterviewMapper mapper, PlatformTransactionManager manager, ObjectMapper json, InterviewCatalog catalog,
-                                            SpeechTranscriber speech, ProjectDeepDive projects,
+                                            SpeechTranscriber speech, ProjectDeepDive projects, TranscriptCorrector corrector,
                                             ObjectProvider<Clock> clock, ApplicationEventPublisher events) {
         return new InterviewService(new SqlInterviewStore(mapper, manager, json,
                 (owner, id) -> events.publishEvent(new SessionCompleted(owner, id.toString())), null), catalog, speech, projects,
-                new SpeechRhythmAnalyzer(), clock.getIfAvailable(Clock::systemUTC));
+                new SpeechRhythmAnalyzer(), clock.getIfAvailable(Clock::systemUTC), corrector);
     }
 }
