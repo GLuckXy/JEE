@@ -1,0 +1,82 @@
+{
+  "basicInfo": {
+    "name": "李伟",
+    "phoneNumber": "13687335788",
+    "personalEmail": "16149167851@qq.com",
+    "age": "",
+    "born": "1995-09",
+    "gender": "",
+    "desiredLocation": [],
+    "currentLocation": "湖南长沙",
+    "placeOfOrigin": ""
+  },
+  "workExperience": [
+    {
+      "companyName": "长沙职业中专",
+      "position": "计算机专业",
+      "employmentPeriod": {
+        "startDate": "2010.09",
+        "endDate": "2013.06"
+      },
+      "jobDescription_refer_index_range": [
+        26,
+        29
+      ],
+      "jobDescription": "2010.09 – 2013.06 长沙职业中专\n计算机专业 在校期间参加过各种专业知识比赛,通过\n职高对口考上了本科学院。\n在校期间,通过所学知识进行过一些小型项目的开发。",
+      "internship": 0
+    },
+    {
+      "companyName": "系团总支 信息部",
+      "position": "副部",
+      "employmentPeriod": {
+        "startDate": "2013.09",
+        "endDate": "2014.09"
+      },
+      "jobDescription_refer_index_range": [
+        31,
+        33
+      ],
+      "jobDescription": "在此职位上主要是带领着本部门的成员有效率地完成\n本部门的职责,增强了我的管理能力同时意识到团队合\n作的重要性。",
+      "internship": 0
+    }
+  ],
+  "education": [
+    {
+      "school": "长沙职业中专",
+      "major": "计算机专业",
+      "degreeLevel": "专科",
+      "period": {
+        "startDate": "2010.09",
+        "endDate": "2013.06"
+      },
+      "department": "",
+      "educationDescription": "在校期间参加过各种专业知识比赛,通过职高对口考上了本科学院。"
+    },
+    {
+      "school": "湖南大学",
+      "major": "计算机科学与技术专业",
+      "degreeLevel": "本科",
+      "period": {
+        "startDate": "2013.09",
+        "endDate": "至今"
+      },
+      "department": "",
+      "educationDescription": "在校期间,通过所学知识进行过一些小型项目的开发。"
+    }
+  ],
+  "pages": [
+    {
+      "page_number": 1,
+      "has_text": true,
+      "has_image": true,
+      "has_faces": false,
+      "faces_count": 0
+    }
+  ],
+  "metadata": {
+    "text_lines_count": 44,
+    "pages_count": 1,
+    "total_faces": 0,
+    "processing_timestamp": "2025-06-17T02:19:11.084215"
+  }
+}

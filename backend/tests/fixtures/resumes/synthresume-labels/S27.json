@@ -1,0 +1,71 @@
+{
+  "basicInfo": {
+    "name": "张文强",
+    "phoneNumber": "13812345678",
+    "personalEmail": "zwq@example.com",
+    "age": "",
+    "born": "1992-08",
+    "gender": "",
+    "desiredLocation": [],
+    "currentLocation": "上海市浦东新区",
+    "placeOfOrigin": ""
+  },
+  "workExperience": [
+    {
+      "companyName": "彩虹软件南京研发中心",
+      "position": "项目实习生",
+      "employmentPeriod": {
+        "startDate": "2015.05",
+        "endDate": "2015.09"
+      },
+      "jobDescription_refer_index_range": [
+        18,
+        19
+      ],
+      "jobDescription": "● 收集网络趋势资料,跟踪智能网络的最新发展状态。和同事协作完成智能家电功能优化并\n报告成果.;",
+      "internship": 1
+    },
+    {
+      "companyName": "彩虹电信有限公司上海营销中心",
+      "position": "推广培训实习生",
+      "employmentPeriod": {
+        "startDate": "2014.09",
+        "endDate": "2015.05"
+      },
+      "jobDescription_refer_index_range": [
+        23,
+        24
+      ],
+      "jobDescription": "● 主要实习任务是利用多媒体工具帮助进行营销推广内容准备、组织并协调市场调研收集公\n众反馈提升客户购买体验的活动进行。",
+      "internship": 1
+    }
+  ],
+  "education": [
+    {
+      "school": "星桥信息工程学院",
+      "major": "市场营销专业",
+      "degreeLevel": "本科",
+      "period": {
+        "startDate": "2010.09",
+        "endDate": "2014.07"
+      },
+      "department": "",
+      "educationDescription": "主修课程:市场营销、消费者行为学、市场调研、组织行为学、财务会计、商务英语、企业物流、供应链管理等。"
+    }
+  ],
+  "pages": [
+    {
+      "page_number": 1,
+      "has_text": true,
+      "has_image": true,
+      "has_faces": false,
+      "faces_count": 0
+    }
+  ],
+  "metadata": {
+    "text_lines_count": 45,
+    "pages_count": 1,
+    "total_faces": 0,
+    "processing_timestamp": "2025-06-17T03:55:25.360377"
+  }
+}

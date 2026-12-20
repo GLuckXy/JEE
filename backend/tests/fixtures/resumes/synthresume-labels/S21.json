@@ -1,0 +1,87 @@
+{
+  "basicInfo": {
+    "name": "李芳芳",
+    "phoneNumber": "13680218561",
+    "personalEmail": "lifangf@163.com",
+    "age": "",
+    "born": "",
+    "gender": "",
+    "desiredLocation": [],
+    "currentLocation": "",
+    "placeOfOrigin": ""
+  },
+  "workExperience": [
+    {
+      "companyName": "易美电子科技有限公司",
+      "position": "高级销售代表",
+      "employmentPeriod": {
+        "startDate": "2015.04",
+        "endDate": "2017.12"
+      },
+      "jobDescription_refer_index_range": [
+        3,
+        4,
+        5
+      ],
+      "jobDescription": "",
+      "internship": 0
+    },
+    {
+      "companyName": "美博科技有限公司",
+      "position": "区域销售经理",
+      "employmentPeriod": {
+        "startDate": "2018.01",
+        "endDate": "2020.08"
+      },
+      "jobDescription_refer_index_range": [
+        8,
+        9,
+        10
+      ],
+      "jobDescription": "",
+      "internship": 0
+    },
+    {
+      "companyName": "科信医疗器械集团有限公司",
+      "position": "全国销售总监",
+      "employmentPeriod": {
+        "startDate": "2020.09",
+        "endDate": "至今"
+      },
+      "jobDescription_refer_index_range": [
+        12,
+        13
+      ],
+      "jobDescription": "在现有渠道的升级扩及维护和创新客户体系与服务过程中保持长期发展和持续盈利能力组织部门的管\n理并建立标准化、规模化的营销业务制度及规范执行推动公司医疗器械系列产品业绩快速增长。",
+      "internship": 0
+    }
+  ],
+  "education": [
+    {
+      "school": "天工大学",
+      "major": "企业管理专业",
+      "degreeLevel": "本科",
+      "period": {
+        "startDate": "2002.09",
+        "endDate": "2006.07"
+      },
+      "department": "",
+      "educationDescription": "主修课程: 管理学、宏观经济学、管理信息系统、统计学、会计学、财务管理、人力资源管理,劳动经济学、绩效管理、薪酬与福利、培训与开发、招聘与配置,人力资源规划,劳动法,人力资源管理软件"
+    }
+  ],
+  "pages": [
+    {
+      "page_number": 1,
+      "has_text": true,
+      "has_image": true,
+      "has_faces": false,
+      "faces_count": 0
+    }
+  ],
+  "metadata": {
+    "text_lines_count": 26,
+    "pages_count": 1,
+    "total_faces": 0,
+    "processing_timestamp": "2025-06-16T21:18:17.412049"
+  }
+}

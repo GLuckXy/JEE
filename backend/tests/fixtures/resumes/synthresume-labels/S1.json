@@ -1,0 +1,68 @@
+{
+  "basicInfo": {
+    "name": "李东宝",
+    "phoneNumber": "13714569872",
+    "personalEmail": "ibaobao@example.com",
+    "age": "18",
+    "born": "1985-03",
+    "gender": "",
+    "desiredLocation": [],
+    "currentLocation": "杭州市",
+    "placeOfOrigin": ""
+  },
+  "workExperience": [
+    {
+      "companyName": "某高科技 IT 集团",
+      "position": "数据库工程师",
+      "employmentPeriod": {
+        "startDate": "2007.07",
+        "endDate": "至今"
+      },
+      "jobDescription_refer_index_range": [
+        11,
+        15
+      ],
+      "jobDescription": "主要工作职责包括 Oracle 和 IBM DB2 数据库的安装,维护升级、备份还原及监控管理。具备故障排除经验能\n力并且擅长数据库设计开发并能够提出优化数据库性能解决方案以及数据灾难备份恢复工作。开发职责:\n根据产品需求添加定制功能,修复测试提交代码,对已发布的系统版本进行迭代更新和维护,各功能模块代码\n的调试,将各功能之间代码整合,并且对代码进行简化,让该款 Android 系统的 APP 实现应有的功能。",
+      "internship": 0
+    }
+  ],
+  "education": [
+    {
+      "school": "扬舟科技大学",
+      "major": "",
+      "degreeLevel": "学士",
+      "period": {
+        "startDate": "2001.09",
+        "endDate": "2007.07"
+      },
+      "department": "物理计算机系",
+      "educationDescription": ""
+    },
+    {
+      "school": "杭州大恒科技发展院",
+      "major": "计算科学 信息技术与信息管理专业",
+      "degreeLevel": "研究生",
+      "period": {
+        "startDate": "2007.07",
+        "endDate": "2010.09"
+      },
+      "department": "",
+      "educationDescription": "导师陈丽教授。"
+    }
+  ],
+  "pages": [
+    {
+      "page_number": 1,
+      "has_text": true,
+      "has_image": true,
+      "has_faces": false,
+      "faces_count": 0
+    }
+  ],
+  "metadata": {
+    "text_lines_count": 22,
+    "pages_count": 1,
+    "total_faces": 0,
+    "processing_timestamp": "2025-06-17T01:23:16.651660"
+  }
+}

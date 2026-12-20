@@ -1,0 +1,85 @@
+{
+  "basicInfo": {
+    "name": "阮志行",
+    "phoneNumber": "18620356261",
+    "personalEmail": "arslanzala@qq.com",
+    "age": "",
+    "born": "1986.2",
+    "gender": "男",
+    "desiredLocation": [],
+    "currentLocation": "深圳市福田区",
+    "placeOfOrigin": "广东·阳江"
+  },
+  "workExperience": [
+    {
+      "companyName": "一一五科技有限公司",
+      "position": "运营中心主任 助理(实际实习)",
+      "employmentPeriod": {
+        "startDate": "2011.07",
+        "endDate": "2012.12"
+      },
+      "jobDescription_refer_index_range": [
+        13,
+        15
+      ],
+      "jobDescription": "参与拓展公司合作伙伴网站、策划和推动实施推广活动。与近百家站点或论坛达成合\n作关系,增加 115 网盘的用户注册量和使用率。负责与公司产品有竞争关系的产品信\n息收集,定期提交竞品分析报告和提出合理化改进建议。",
+      "internship": 1
+    },
+    {
+      "companyName": "深圳市盛凯信息科技有限公司",
+      "position": "大客户部·销售助理",
+      "employmentPeriod": {
+        "startDate": "2011.04",
+        "endDate": "2011.07"
+      },
+      "jobDescription_refer_index_range": [
+        19,
+        21
+      ],
+      "jobDescription": "协助项目经理参与竞标深圳市的政府机关、企事业单位的采购招标项目,负责公司客\n户(市委组织部、罗湖区委、深圳广电集团)的日常维护工作,参与小额的采购项目\n洽谈和签约,协助项目经理跟进项目工程的回款进度。",
+      "internship": 0
+    }
+  ],
+  "education": [
+    {
+      "school": "深圳大学",
+      "major": "国际经济与贸易",
+      "degreeLevel": "本科",
+      "period": {
+        "startDate": "2007.09",
+        "endDate": "2011.07"
+      },
+      "department": "",
+      "educationDescription": ""
+    }
+  ],
+  "pages": [
+    {
+      "page_number": 1,
+      "has_text": true,
+      "has_image": true,
+      "has_faces": false,
+      "faces_count": 0
+    },
+    {
+      "page_number": 2,
+      "has_text": true,
+      "has_image": true,
+      "has_faces": false,
+      "faces_count": 0
+    },
+    {
+      "page_number": 3,
+      "has_text": true,
+      "has_image": true,
+      "has_faces": false,
+      "faces_count": 0
+    }
+  ],
+  "metadata": {
+    "text_lines_count": 63,
+    "pages_count": 3,
+    "total_faces": 0,
+    "processing_timestamp": "2025-06-17T01:15:49.948331"
+  }
+}

@@ -1,0 +1,85 @@
+{
+  "basicInfo": {
+    "name": "李华",
+    "phoneNumber": "13812345678",
+    "personalEmail": "12345678@qq.com",
+    "age": "",
+    "born": "",
+    "gender": "女",
+    "desiredLocation": [],
+    "currentLocation": "广东省深圳市",
+    "placeOfOrigin": "福建省厦门市"
+  },
+  "workExperience": [
+    {
+      "companyName": "深圳建材有限公司",
+      "position": "人事主管",
+      "employmentPeriod": {
+        "startDate": "2013.04",
+        "endDate": "2015.06"
+      },
+      "jobDescription_refer_index_range": [
+        10,
+        12
+      ],
+      "jobDescription": "● 人事工作的监督及主导人员招聘配置、培训、及薪资、福利管理;\n● 公司安全、纪律工作的检查及完善公司各车间运作程序及监督执行;\n● 监督公司报刊出版及各种活动的组织策划管理;",
+      "internship": 0
+    },
+    {
+      "companyName": "深圳市汽车销售服务有限公司",
+      "position": "人事专员",
+      "employmentPeriod": {
+        "startDate": "2011.08",
+        "endDate": "2013.03"
+      },
+      "jobDescription_refer_index_range": [
+        14,
+        16
+      ],
+      "jobDescription": "● 负责公司每个月的考勤与跟进,新员工的转正情况,\n● 办理入职和离职手续办理。员工劳动合同的签订、续签与管理。\n● 负责公司部分固定资产,并组织相关部门进行季度的盘点工作。",
+      "internship": 0
+    },
+    {
+      "companyName": "深圳经济开发有限公司",
+      "position": "人事助理",
+      "employmentPeriod": {
+        "startDate": "2010.07",
+        "endDate": "2011.07"
+      },
+      "jobDescription_refer_index_range": [
+        18,
+        20
+      ],
+      "jobDescription": "● 人事招聘工作:每天更新网路招聘信息,打电话面试通知,接待面试人员及多次参加过人才市场的现场招聘;\n● 行政部的考勤,排班和公司的各部门的月末考勤。\n● 员工的入职、离职手续办理。员工劳动合同的签订,续签与管理。",
+      "internship": 0
+    }
+  ],
+  "education": [
+    {
+      "school": "深圳大学",
+      "major": "",
+      "degreeLevel": "本科",
+      "period": {
+        "startDate": "2007.09",
+        "endDate": "2011.07"
+      },
+      "department": "人力资源管理科",
+      "educationDescription": "管理学、宏观经济学、管理信息系统、统计学、会计学、财务管理、人力资源管理,劳动经济学、绩效管理、薪酬与福利、培训与开发、招聘与配置,劳动法,人力资源管理软件。"
+    }
+  ],
+  "pages": [
+    {
+      "page_number": 1,
+      "has_text": true,
+      "has_image": true,
+      "has_faces": false,
+      "faces_count": 0
+    }
+  ],
+  "metadata": {
+    "text_lines_count": 34,
+    "pages_count": 1,
+    "total_faces": 0,
+    "processing_timestamp": "2025-06-17T02:49:40.872438"
+  }
+}

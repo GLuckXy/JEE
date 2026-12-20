@@ -1,0 +1,85 @@
+{
+  "basicInfo": {
+    "name": "李华",
+    "phoneNumber": "13876543210",
+    "personalEmail": "lihua@163.com",
+    "age": "",
+    "born": "1995.09.10",
+    "gender": "",
+    "desiredLocation": [],
+    "currentLocation": "湖南 长沙",
+    "placeOfOrigin": ""
+  },
+  "workExperience": [
+    {
+      "companyName": "长沙软件科技有限公司",
+      "position": "Java 开发工程师",
+      "employmentPeriod": {
+        "startDate": "2017.07",
+        "endDate": "2018.06"
+      },
+      "jobDescription_refer_index_range": [
+        13,
+        16
+      ],
+      "jobDescription": "负责公司内部管理系统的开发与维护,使用 Spring、Hibernate\n等技术进行项目开发。\n参与需求分析,编写技术文档,进行代码优化和性能调优。\n与团队成员紧密合作,确保项目按时交付。",
+      "internship": 0
+    },
+    {
+      "companyName": "湖南信息科技有限公司",
+      "position": "Web 开发工程师",
+      "employmentPeriod": {
+        "startDate": "2018.07",
+        "endDate": "2019.06"
+      },
+      "jobDescription_refer_index_range": [
+        19,
+        21
+      ],
+      "jobDescription": "目开发。\n参与数据库设计,优化 SQL 查询,提高系统性能。\n协助测试团队进行系统测试,修复 BUG,确保系统稳定运行。",
+      "internship": 0
+    },
+    {
+      "companyName": "长沙创新科技有限公司",
+      "position": "开发主管",
+      "employmentPeriod": {
+        "startDate": "2019.07",
+        "endDate": "2020.06"
+      },
+      "jobDescription_refer_index_range": [
+        24,
+        26
+      ],
+      "jobDescription": "进度。\n参与公司技术架构的设计与优化,引入新技术,提高开发效率。\n与产品经理、设计师等跨部门合作,确保项目顺利进行。",
+      "internship": 0
+    }
+  ],
+  "education": [
+    {
+      "school": "湖南女子学院",
+      "major": "计算机科学与技术",
+      "degreeLevel": "本科",
+      "period": {
+        "startDate": "2013.09",
+        "endDate": "2017.06"
+      },
+      "department": "",
+      "educationDescription": "在校期间参加过各种专业知识比赛,通过职高对口考上了"
+    }
+  ],
+  "pages": [
+    {
+      "page_number": 1,
+      "has_text": true,
+      "has_image": true,
+      "has_faces": false,
+      "faces_count": 0
+    }
+  ],
+  "metadata": {
+    "text_lines_count": 48,
+    "pages_count": 1,
+    "total_faces": 0,
+    "processing_timestamp": "2025-06-16T23:37:28.051422"
+  }
+}

@@ -1,0 +1,85 @@
+{
+  "basicInfo": {
+    "name": "李华",
+    "phoneNumber": "13812345678",
+    "personalEmail": "lihua@mail.com",
+    "age": "24岁",
+    "born": "",
+    "gender": "",
+    "desiredLocation": [],
+    "currentLocation": "广州市",
+    "placeOfOrigin": ""
+  },
+  "workExperience": [
+    {
+      "companyName": "优米办公有限公司",
+      "position": "销售助理",
+      "employmentPeriod": {
+        "startDate": "2015.08",
+        "endDate": "至今"
+      },
+      "jobDescription_refer_index_range": [
+        17,
+        21
+      ],
+      "jobDescription": "工作描述:\n● 与财务、营销、客服配合,展开产品售前、销售、售后工作;\n● 公司产品销售订单录入、数据整合;\n● 公司品牌宣传,产品推广,负责公司 产品运营工作;\n● 负责公司部门员工绩效考核工作。",
+      "internship": 0
+    },
+    {
+      "companyName": "优米办公有限公司",
+      "position": "市场部实习生",
+      "employmentPeriod": {
+        "startDate": "2015.08",
+        "endDate": "至今"
+      },
+      "jobDescription_refer_index_range": [
+        23,
+        26
+      ],
+      "jobDescription": "市场部实习生 工作描述:\n● 负责展前客户调研和分析、方案写作等工作;\n● 参与公司大型展览展示项目的策划工作,现场布展;\n● 负责展后客户满意度调研及总结工作。",
+      "internship": 1
+    },
+    {
+      "companyName": "优米办公有限公司",
+      "position": "信贷部实习生",
+      "employmentPeriod": {
+        "startDate": "2014.08",
+        "endDate": "2015.09"
+      },
+      "jobDescription_refer_index_range": [
+        29,
+        31
+      ],
+      "jobDescription": "工作描述:\n● 信贷客户家庭拜访、采集客户家庭及工作场所照片;\n● 部门会议记录、外出拜访工作总结。",
+      "internship": 1
+    }
+  ],
+  "education": [
+    {
+      "school": "上海优米大学",
+      "major": "国际商务(进出口业务单证)",
+      "degreeLevel": "本科",
+      "period": {
+        "startDate": "2012.09",
+        "endDate": "2015.07"
+      },
+      "department": "",
+      "educationDescription": "主修课程:国际货物贸易实务、国际商务单证实务、物流学概论、外贸英语函电、经贸基础知识、现代商贸服务企业管理、计算机应用基础、市场调查、市场营销基础与实务、客服英语、国际货物运输保险、核算基础知识等。"
+    }
+  ],
+  "pages": [
+    {
+      "page_number": 1,
+      "has_text": true,
+      "has_image": true,
+      "has_faces": false,
+      "faces_count": 0
+    }
+  ],
+  "metadata": {
+    "text_lines_count": 35,
+    "pages_count": 1,
+    "total_faces": 0,
+    "processing_timestamp": "2025-06-17T03:01:21.468517"
+  }
+}

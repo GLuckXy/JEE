@@ -1,5 +1,6 @@
 package com.aiinterview.training.dto;
 
+import com.aiinterview.content.service.QuestionExplanations;
 import com.aiinterview.training.service.AnswerEvaluator.Feedback;
 import com.aiinterview.training.service.QuestionBank.Question;
 import java.util.List;
@@ -21,7 +22,8 @@ public final class TrainingApi {
     }
     public record AnswerView(String id, String sessionId, Long questionId, String questionTitle, String prompt,
                              int position, int roundNumber, String text, String audioId, long effectiveMs,
-                             String evaluationState, Feedback feedback, String failureReason, long createdAt) {}
+                             String evaluationState, Feedback feedback, String failureReason, long createdAt,
+                             QuestionExplanations.Explanation explanation) {}
     public record Progress(String id, String mode, Long roleId, String state, String phase, int position,
                            int roundNumber, int total, QuestionView question, long effectiveMs, long pausedMs,
                            long asrMs, long evaluationMs, boolean clockRunning, String draft, String draftAudioId,

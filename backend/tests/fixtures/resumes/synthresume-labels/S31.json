@@ -1,0 +1,57 @@
+{
+  "basicInfo": {
+    "name": "李明",
+    "phoneNumber": "1387654321",
+    "personalEmail": "",
+    "age": "",
+    "born": "",
+    "gender": "",
+    "desiredLocation": [],
+    "currentLocation": "",
+    "placeOfOrigin": ""
+  },
+  "workExperience": [
+    {
+      "companyName": "北京科技有限公司",
+      "position": "人事专员",
+      "employmentPeriod": {
+        "startDate": "2020.05",
+        "endDate": "2022.08"
+      },
+      "jobDescription_refer_index_range": [
+        11,
+        14
+      ],
+      "jobDescription": "负责办公室日常办公制度维护、管理;\n建立初步的人事管理制度并履行人事管理职责,必要时配合人资源主管参与招聘工作;\n组织公司内部各项定期和不定期集体活动;\n按照公司行政管理制度处理其他相关事务。",
+      "internship": 0
+    }
+  ],
+  "education": [
+    {
+      "school": "",
+      "major": "",
+      "degreeLevel": "",
+      "period": {
+        "startDate": "",
+        "endDate": ""
+      },
+      "department": "",
+      "educationDescription": ""
+    }
+  ],
+  "pages": [
+    {
+      "page_number": 1,
+      "has_text": true,
+      "has_image": true,
+      "has_faces": false,
+      "faces_count": 0
+    }
+  ],
+  "metadata": {
+    "text_lines_count": 20,
+    "pages_count": 1,
+    "total_faces": 0,
+    "processing_timestamp": "2025-06-16T22:59:41.709870"
+  }
+}

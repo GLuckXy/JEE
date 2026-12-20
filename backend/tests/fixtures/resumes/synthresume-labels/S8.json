@@ -1,0 +1,85 @@
+{
+  "basicInfo": {
+    "name": "李大明",
+    "phoneNumber": "13912345678",
+    "personalEmail": "lidam@163.com",
+    "age": "",
+    "born": "",
+    "gender": "",
+    "desiredLocation": [],
+    "currentLocation": "北京市朝阳区朝阳路 456 号,100020",
+    "placeOfOrigin": ""
+  },
+  "workExperience": [
+    {
+      "companyName": "北京大学工商管理学院学生会办公室部",
+      "position": "信息整理",
+      "employmentPeriod": {
+        "startDate": "2011.09",
+        "endDate": "2012.06"
+      },
+      "jobDescription_refer_index_range": [
+        24,
+        25
+      ],
+      "jobDescription": "• 根据办公室老师要求,收集学院各班级人员信息统计表\n• 制作各班级活动经费清单,保证数据无误",
+      "internship": 0
+    },
+    {
+      "companyName": "人力资源管理问卷调研",
+      "position": "调研员",
+      "employmentPeriod": {
+        "startDate": "2012.12",
+        "endDate": "2013.01"
+      },
+      "jobDescription_refer_index_range": [
+        18,
+        21
+      ],
+      "jobDescription": "• 设计撰写问卷《企业人力资源管理状况调查问卷》,在海淀区办公区等人流量多\n的地方分发问卷\n• 用数据透视表整理基本信息,运用SPSS统计分析数据\n• 与团队成员合作撰写调研报告,负责数据分析部分",
+      "internship": 0
+    },
+    {
+      "companyName": "课堂模拟招聘",
+      "position": "考官",
+      "employmentPeriod": {
+        "startDate": "2013.03",
+        "endDate": "2013.04"
+      },
+      "jobDescription_refer_index_range": [
+        11,
+        15
+      ],
+      "jobDescription": "• 分析各岗位职责要求:销售/财务/技术员,撰写招聘信息\n• 设计面试打分表:通过思维分析 、表达沟通、人际敏感性、组织协调、影响力\n等维度对应聘者进行评分\n• 分类整理20名应聘者的简历,控制各应聘者面试时间,记录应聘者对岗位提出的\n问题和看法",
+      "internship": 0
+    }
+  ],
+  "education": [
+    {
+      "school": "北京大学",
+      "major": "人力资源管理专业",
+      "degreeLevel": "本科",
+      "period": {
+        "startDate": "2010.09",
+        "endDate": "2014.06"
+      },
+      "department": "",
+      "educationDescription": "• 现代企业管理学、人力资源开发与管理、组织行为学、公共管理学、组织行为学、社会保障学、员工关系管理、薪酬管理、战略管理"
+    }
+  ],
+  "pages": [
+    {
+      "page_number": 1,
+      "has_text": true,
+      "has_image": true,
+      "has_faces": false,
+      "faces_count": 0
+    }
+  ],
+  "metadata": {
+    "text_lines_count": 30,
+    "pages_count": 1,
+    "total_faces": 0,
+    "processing_timestamp": "2025-06-16T23:17:38.976071"
+  }
+}

@@ -1,0 +1,43 @@
+﻿编号,来源或岗位,解析状态,原文字符数,教育候选,实习候选,项目候选,职责非空项目数,自动识别项目名（程序输出）,手动选择标题,映射后项目名,测试重点,来源链接
+C01A,Java 后端,SUCCESS,627,1,1,2,2,场馆时段预约系统 / 食堂预订与核销平台,,,,
+C01B,Java 后端,SUCCESS,630,1,1,0,0,,项目经验与实践,场馆时段预约系统 / 食堂预订与核销平台,,
+C02A,Web 前端,SUCCESS,628,1,1,2,2,校园无障碍地图 / 独立音乐展演日历,,,,
+C02B,Web 前端,SUCCESS,628,1,1,0,0,,校内实践,校园无障碍地图 / 独立音乐展演日历,,
+C03A,软件测试,SUCCESS,615,1,1,2,2,课程问答助手质量评估 / 退票规则自动化验证,,,,
+C03B,软件测试,SUCCESS,615,1,1,0,0,,个人项目,课程问答助手质量评估 / 退票规则自动化验证,,
+C04A,网络工程,SUCCESS,579,1,1,2,2,教学楼网络改造仿真 / 校园服务迁移演练,,,,
+C04B,网络工程,SUCCESS,578,1,1,0,0,,作品集,教学楼网络改造仿真 / 校园服务迁移演练,,
+S1,SynthResume,SUCCESS,760,0,0,0,0,,,,,https://raw.githubusercontent.com/jijunhao/SyntheticResumeData/3ecd09129f65955e743aacf67f2785fcee10d461/resume_list_pdf/1.pdf
+S2,SynthResume,SUCCESS,934,0,0,0,0,,,,,https://raw.githubusercontent.com/jijunhao/SyntheticResumeData/3ecd09129f65955e743aacf67f2785fcee10d461/resume_list_pdf/2.pdf
+S3,SynthResume,SUCCESS,1264,0,0,0,0,,,,,https://raw.githubusercontent.com/jijunhao/SyntheticResumeData/3ecd09129f65955e743aacf67f2785fcee10d461/resume_list_pdf/3.pdf
+S4,SynthResume,SUCCESS,837,1,4,0,0,,,,,https://raw.githubusercontent.com/jijunhao/SyntheticResumeData/3ecd09129f65955e743aacf67f2785fcee10d461/resume_list_pdf/4.pdf
+S5,SynthResume,SUCCESS,857,1,2,0,0,,,,,https://raw.githubusercontent.com/jijunhao/SyntheticResumeData/3ecd09129f65955e743aacf67f2785fcee10d461/resume_list_pdf/5.pdf
+S6,SynthResume,SUCCESS,757,1,1,0,0,,,,,https://raw.githubusercontent.com/jijunhao/SyntheticResumeData/3ecd09129f65955e743aacf67f2785fcee10d461/resume_list_pdf/6.pdf
+S7,SynthResume,SUCCESS,793,1,4,0,0,,,,,https://raw.githubusercontent.com/jijunhao/SyntheticResumeData/3ecd09129f65955e743aacf67f2785fcee10d461/resume_list_pdf/7.pdf
+S8,SynthResume,SUCCESS,699,0,0,0,0,,,,,https://raw.githubusercontent.com/jijunhao/SyntheticResumeData/3ecd09129f65955e743aacf67f2785fcee10d461/resume_list_pdf/8.pdf
+S9,SynthResume,SUCCESS,843,3,0,0,0,,,,,https://raw.githubusercontent.com/jijunhao/SyntheticResumeData/3ecd09129f65955e743aacf67f2785fcee10d461/resume_list_pdf/9.pdf
+S10,SynthResume,SUCCESS,955,2,3,0,0,,,,,https://raw.githubusercontent.com/jijunhao/SyntheticResumeData/3ecd09129f65955e743aacf67f2785fcee10d461/resume_list_pdf/10.pdf
+S11,SynthResume,SUCCESS,1101,2,0,5,0,应用 Spring 开发的在线购物系统 北京科技公司实习 / 基于 WebSocket 的实时聊天工具 清华大学实践项目 / 清华大学学生论坛策划项目 清华大学学生论坛 / 清华大学图书馆管理员 / 北京大学 08 软件 1 班团支书,,,检查社会实践是否误入项目,https://raw.githubusercontent.com/jijunhao/SyntheticResumeData/3ecd09129f65955e743aacf67f2785fcee10d461/resume_list_pdf/11.pdf
+S12,SynthResume,SUCCESS,856,0,0,0,0,,,,左右栏标题同行,https://raw.githubusercontent.com/jijunhao/SyntheticResumeData/3ecd09129f65955e743aacf67f2785fcee10d461/resume_list_pdf/12.pdf
+S13,SynthResume,SUCCESS,859,4,0,0,0,,,,检查教育条目是否误切分,https://raw.githubusercontent.com/jijunhao/SyntheticResumeData/3ecd09129f65955e743aacf67f2785fcee10d461/resume_list_pdf/13.pdf
+S14,SynthResume,SUCCESS,740,2,0,0,0,,,,,https://raw.githubusercontent.com/jijunhao/SyntheticResumeData/3ecd09129f65955e743aacf67f2785fcee10d461/resume_list_pdf/14.pdf
+S15,SynthResume,SUCCESS,1135,0,0,0,0,,,,,https://raw.githubusercontent.com/jijunhao/SyntheticResumeData/3ecd09129f65955e743aacf67f2785fcee10d461/resume_list_pdf/15.pdf
+S16,SynthResume,SUCCESS,972,0,0,6,0,"南京大学党办校办网站 / 项目时间 / SQL Server 数据库,能完成小型的  系团总支 信息部副部 / 联通营业厅 业务员 / 校内电脑工作室 电脑维修员 / 南京职业中专 计算机专业",,,项目时间被当成项目名，混入工作和教育条目,https://raw.githubusercontent.com/jijunhao/SyntheticResumeData/3ecd09129f65955e743aacf67f2785fcee10d461/resume_list_pdf/16.pdf
+S17,SynthResume,SUCCESS,683,0,0,0,0,,,,,https://raw.githubusercontent.com/jijunhao/SyntheticResumeData/3ecd09129f65955e743aacf67f2785fcee10d461/resume_list_pdf/17.pdf
+S18,SynthResume,SUCCESS,562,0,0,2,0,某零售行业销售统计  所持证书 / 电商店铺订单优化  普通话二甲 级,,,检查跨栏串行，项目名带入证书文字,https://raw.githubusercontent.com/jijunhao/SyntheticResumeData/3ecd09129f65955e743aacf67f2785fcee10d461/resume_list_pdf/18.pdf
+S19,SynthResume,SUCCESS,1316,0,0,0,0,,,,,https://raw.githubusercontent.com/jijunhao/SyntheticResumeData/3ecd09129f65955e743aacf67f2785fcee10d461/resume_list_pdf/19.pdf
+S20,SynthResume,SUCCESS,795,1,12,0,0,,,,,https://raw.githubusercontent.com/jijunhao/SyntheticResumeData/3ecd09129f65955e743aacf67f2785fcee10d461/resume_list_pdf/20.pdf
+S21,SynthResume,SUCCESS,733,1,0,0,0,,,,,https://raw.githubusercontent.com/jijunhao/SyntheticResumeData/3ecd09129f65955e743aacf67f2785fcee10d461/resume_list_pdf/21.pdf
+S22,SynthResume,SUCCESS,780,0,0,0,0,,,,,https://raw.githubusercontent.com/jijunhao/SyntheticResumeData/3ecd09129f65955e743aacf67f2785fcee10d461/resume_list_pdf/22.pdf
+S23,SynthResume,SUCCESS,540,0,0,0,0,,,,,https://raw.githubusercontent.com/jijunhao/SyntheticResumeData/3ecd09129f65955e743aacf67f2785fcee10d461/resume_list_pdf/23.pdf
+S24,SynthResume,SUCCESS,1143,0,1,0,0,,,,,https://raw.githubusercontent.com/jijunhao/SyntheticResumeData/3ecd09129f65955e743aacf67f2785fcee10d461/resume_list_pdf/24.pdf
+S25,SynthResume,SUCCESS,779,1,6,0,0,,,,,https://raw.githubusercontent.com/jijunhao/SyntheticResumeData/3ecd09129f65955e743aacf67f2785fcee10d461/resume_list_pdf/25.pdf
+S26,SynthResume,SUCCESS,813,1,3,0,0,,,,,https://raw.githubusercontent.com/jijunhao/SyntheticResumeData/3ecd09129f65955e743aacf67f2785fcee10d461/resume_list_pdf/26.pdf
+S27,SynthResume,SUCCESS,901,0,3,0,0,,,,,https://raw.githubusercontent.com/jijunhao/SyntheticResumeData/3ecd09129f65955e743aacf67f2785fcee10d461/resume_list_pdf/27.pdf
+S28,SynthResume,SUCCESS,851,1,6,0,0,,,,,https://raw.githubusercontent.com/jijunhao/SyntheticResumeData/3ecd09129f65955e743aacf67f2785fcee10d461/resume_list_pdf/28.pdf
+S29,SynthResume,SUCCESS,701,1,3,0,0,,,,,https://raw.githubusercontent.com/jijunhao/SyntheticResumeData/3ecd09129f65955e743aacf67f2785fcee10d461/resume_list_pdf/29.pdf
+S30,SynthResume,SUCCESS,923,0,0,0,0,,,,,https://raw.githubusercontent.com/jijunhao/SyntheticResumeData/3ecd09129f65955e743aacf67f2785fcee10d461/resume_list_pdf/30.pdf
+S31,SynthResume,FAILED,0,,,,,,,,页面有内容，解析失败，测试人工填写入口,https://raw.githubusercontent.com/jijunhao/SyntheticResumeData/3ecd09129f65955e743aacf67f2785fcee10d461/resume_list_pdf/31.pdf
+S32,SynthResume,SUCCESS,912,1,2,0,0,,,,,https://raw.githubusercontent.com/jijunhao/SyntheticResumeData/3ecd09129f65955e743aacf67f2785fcee10d461/resume_list_pdf/32.pdf
+U02,高校示例,SUCCESS,2805,0,0,0,0,,,,仅链接。PROJECT 与项目名同行,https://careerservices.erau.edu/-/media/files/career-services/resume-samples/computingresume---sample.pdf
+U03,高校示例,SUCCESS,2148,1,0,1,0,Senior Project (Academic Project – Team)             08/2020 – 05/2021,,,仅链接。PROJECT EXPERIENCE 单列标题,https://www.brockport.edu/live/files/6105-computersciencesampleresumepdf

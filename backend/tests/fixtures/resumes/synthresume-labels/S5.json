@@ -1,0 +1,73 @@
+{
+  "basicInfo": {
+    "name": "王贤华",
+    "phoneNumber": "13812345678",
+    "personalEmail": "wangxh@163.com",
+    "age": "24",
+    "born": "",
+    "gender": "",
+    "desiredLocation": [
+      "北京市"
+    ],
+    "currentLocation": "北京",
+    "placeOfOrigin": ""
+  },
+  "workExperience": [
+    {
+      "companyName": "优米信息科技 (北京)有限公司",
+      "position": "java 开发程序员",
+      "employmentPeriod": {
+        "startDate": "2014.08",
+        "endDate": "2015.07"
+      },
+      "jobDescription_refer_index_range": [
+        10,
+        12
+      ],
+      "jobDescription": " 参与 java 软件开发、测试等过程,负责工程中后台接口的实现;\n 解决工程中的关键问题和技术难题以及 Code Review 和 Code Scan。",
+      "internship": 0
+    },
+    {
+      "companyName": "优米信息科技(上海)有限公司",
+      "position": "java 开发程序员",
+      "employmentPeriod": {
+        "startDate": "2011.08",
+        "endDate": "2013.02"
+      },
+      "jobDescription_refer_index_range": [
+        13,
+        16
+      ],
+      "jobDescription": " 负责修改后台服务中一些就政策的一些跟失业相关的标准;\n 转移模块中根据公积金中心业务的需求开发【园区转园区】、【平台转移】模块;\n 负责界面的设计以及后台服务的设计编写",
+      "internship": 0
+    }
+  ],
+  "education": [
+    {
+      "school": "北京理工大学",
+      "major": "软件工程",
+      "degreeLevel": "本科",
+      "period": {
+        "startDate": "2006.09",
+        "endDate": "2010.07"
+      },
+      "department": "",
+      "educationDescription": "主修课程:C 语言,操作系统,数据库原理,软件工程计算机网络,计算机体系结构,数据结构,操作系统。"
+    }
+  ],
+  "pages": [
+    {
+      "page_number": 1,
+      "has_text": true,
+      "has_image": true,
+      "has_faces": false,
+      "faces_count": 0
+    }
+  ],
+  "metadata": {
+    "text_lines_count": 28,
+    "pages_count": 1,
+    "total_faces": 0,
+    "processing_timestamp": "2025-06-17T03:54:54.951133"
+  }
+}

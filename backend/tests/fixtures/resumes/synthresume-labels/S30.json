@@ -1,0 +1,71 @@
+{
+  "basicInfo": {
+    "name": "李明辉",
+    "phoneNumber": "13760415821",
+    "personalEmail": "limingh@126.com",
+    "age": "",
+    "born": "1991-11",
+    "gender": "",
+    "desiredLocation": [],
+    "currentLocation": "",
+    "placeOfOrigin": "江西省南昌市"
+  },
+  "workExperience": [
+    {
+      "companyName": "中国工商银行武汉分行",
+      "position": "助理",
+      "employmentPeriod": {
+        "startDate": "2013.01",
+        "endDate": "2013.07"
+      },
+      "jobDescription_refer_index_range": [
+        6,
+        8
+      ],
+      "jobDescription": "负责客户存贷业务咨询;协助指引客户信用卡申请资料的填写;\n协助客户经理解决网上银行激活、业务异常等临时情况;\n参与会计团队 2013 支付结算工作调研,撰写《“三票”业务现状调查》。",
+      "internship": 0
+    },
+    {
+      "companyName": "长沙虹力艺术学校",
+      "position": "助理",
+      "employmentPeriod": {
+        "startDate": "2013.01",
+        "endDate": "2013.07"
+      },
+      "jobDescription_refer_index_range": [
+        10,
+        12
+      ],
+      "jobDescription": "参加公司成立的筹备工作,负责日常会议的安排和主持;\n同通知收放,资料整理,做好有借有还,登记好借阅记录;\n积累了团队管理经验,执行和协调能力较强,能协调统一多项任务。",
+      "internship": 0
+    }
+  ],
+  "education": [
+    {
+      "school": "华中科技大学",
+      "major": "金融专业",
+      "degreeLevel": "本科",
+      "period": {
+        "startDate": "2011.09",
+        "endDate": "2015.07"
+      },
+      "department": "",
+      "educationDescription": "专业成绩排名前五,班级有 60 人;专业平均分为 88,GPA 为 3.24;主修金融学、经济学、投资学、国际金融、金融市场等课程"
+    }
+  ],
+  "pages": [
+    {
+      "page_number": 1,
+      "has_text": true,
+      "has_image": true,
+      "has_faces": false,
+      "faces_count": 0
+    }
+  ],
+  "metadata": {
+    "text_lines_count": 50,
+    "pages_count": 1,
+    "total_faces": 0,
+    "processing_timestamp": "2025-06-16T21:58:26.781307"
+  }
+}

@@ -1,0 +1,96 @@
+{
+  "basicInfo": {
+    "name": "蓝图",
+    "phoneNumber": "13876543210",
+    "personalEmail": "282728832@qq.com",
+    "age": "",
+    "born": "1997-05",
+    "gender": "",
+    "desiredLocation": [],
+    "currentLocation": "",
+    "placeOfOrigin": "江苏南京"
+  },
+  "workExperience": [
+    {
+      "companyName": "系团总支 信息部",
+      "position": "信息部副部",
+      "employmentPeriod": {
+        "startDate": "2014.09",
+        "endDate": "2015.09"
+      },
+      "jobDescription_refer_index_range": [
+        14,
+        16
+      ],
+      "jobDescription": "在此职位上主要是带领着本部门的成员有效率地完成本部\n门的职责,\n增强了我的管理能力同时意识到团队合作的重要性。",
+      "internship": 0
+    },
+    {
+      "companyName": "联通营业厅",
+      "position": "业务员",
+      "employmentPeriod": {
+        "startDate": "2015.09",
+        "endDate": "2016.06"
+      },
+      "jobDescription_refer_index_range": [
+        18,
+        18
+      ],
+      "jobDescription": "在校联通营业厅负责联通各业务的办理。",
+      "internship": 0
+    },
+    {
+      "companyName": "校内电脑工作室",
+      "position": "电脑维修员",
+      "employmentPeriod": {
+        "startDate": "2015.09",
+        "endDate": "2016.06"
+      },
+      "jobDescription_refer_index_range": [
+        20,
+        21
+      ],
+      "jobDescription": "为在校学生进行基本的电脑故障维修,安装系统以及电脑各\n配件的",
+      "internship": 0
+    }
+  ],
+  "education": [
+    {
+      "school": "南京职业中专",
+      "major": "计算机专业",
+      "degreeLevel": "专科",
+      "period": {
+        "startDate": "2011.09",
+        "endDate": "2014.06"
+      },
+      "department": "",
+      "educationDescription": "在校期间参加过各种专业知识比赛,通过职高对口考上了本科学院。"
+    },
+    {
+      "school": "南京大学",
+      "major": "计算机科学与技术专业",
+      "degreeLevel": "本科",
+      "period": {
+        "startDate": "2014.09",
+        "endDate": "至今"
+      },
+      "department": "",
+      "educationDescription": ""
+    }
+  ],
+  "pages": [
+    {
+      "page_number": 1,
+      "has_text": true,
+      "has_image": true,
+      "has_faces": false,
+      "faces_count": 0
+    }
+  ],
+  "metadata": {
+    "text_lines_count": 48,
+    "pages_count": 1,
+    "total_faces": 0,
+    "processing_timestamp": "2025-06-16T21:29:11.443723"
+  }
+}
