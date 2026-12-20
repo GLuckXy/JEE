@@ -268,8 +268,10 @@ public class TrainingService {
         return answerView(s, row);
     }
 
+    public record AsrAttempt(String ticket, String context) {}
+
     @Transactional
-    public String beginAsr(String owner, String id, Transcribe input) {
+    public AsrAttempt beginAsr(String owner, String id, Transcribe input) {
         var s = lock(owner, id);
         checkCursor(s, input.position(), input.roundNumber());
         requireAnswering(s);
@@ -282,7 +284,8 @@ public class TrainingService {
         s.asrTicket = id();
         s.asrAt = now;
         sessions.updateById(s);
-        return s.asrTicket;
+        var question = questions(s).get(s.position);
+        return new AsrAttempt(s.asrTicket, String.join(" ", question.topic(), question.title(), question.prompt()));
     }
 
     @Transactional

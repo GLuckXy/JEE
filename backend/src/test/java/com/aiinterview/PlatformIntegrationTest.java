@@ -161,6 +161,11 @@ class PlatformIntegrationTest {
         send(get("/api/voice/audio/{id}", assetId), admin, null).andExpect(status().isForbidden());
         send(get("/api/voice/audio/{id}", assetId), student, null).andExpect(content().bytes(audio));
         send(get(training), other, null).andExpect(status().isNotFound());
+        when(speech.transcribeForUser(anyString(), any(), anyString())).thenReturn("买色扣和瑞迪斯");
+        var transcript = good(post(training + "/transcribe"), student,
+                Map.of("position", 0, "roundNumber", 1, "audioId", assetId));
+        assertThat(transcript.path("rawText").asText()).isEqualTo("买色扣和瑞迪斯");
+        assertThat(transcript.path("text").asText()).isEqualTo("MySQL和Redis");
         good(post(training + "/pause"), student, Map.of("position", 0, "roundNumber", 1, "text", "保留草稿", "audioId", assetId));
         assertThat(good(get(training), student, null).path("draft").asText()).isEqualTo("保留草稿");
         good(post(training + "/resume"), student, cursor(0, 1));

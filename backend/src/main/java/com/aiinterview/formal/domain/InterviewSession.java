@@ -28,6 +28,7 @@ public final class InterviewSession {
         public boolean timedOut;
         public boolean audioAvailable;
         public String transcript;
+        public String rawTranscript;
         public InterviewRecords.AnswerStatus status;
         public SpeechRhythm rhythm;
     }

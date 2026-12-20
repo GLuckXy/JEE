@@ -4,8 +4,8 @@ import static com.aiinterview.training.persistence.TrainingRows.Session;
 
 final class TrainingClock {
     static final long LEASE_MS = 12_000;
-    // Allow five minutes of ISI audio plus conversion and protocol setup before releasing an abandoned ticket.
-    static final long ASR_LIMIT_MS = 375_000;
+    // Allow time for conversion, five minutes of ISI audio and one model correction request.
+    static final long ASR_LIMIT_MS = 405_000;
 
     private TrainingClock() {}
 

@@ -4,6 +4,7 @@ import com.aiinterview.formal.domain.InterviewProblem;
 import com.aiinterview.formal.domain.InterviewRecords;
 import com.aiinterview.formal.domain.InterviewSession;
 import com.aiinterview.formal.persistence.SqlInterviewStore;
+import com.aiinterview.voice.service.TranscriptCorrector;
 import java.time.Clock;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -24,15 +25,17 @@ public final class InterviewService implements InterviewRecords {
     private final ProjectDeepDive projects;
     private final SpeechRhythmAnalyzer rhythm;
     private final Clock clock;
+    private final TranscriptCorrector corrector;
 
     public InterviewService(SqlInterviewStore store, InterviewCatalog catalog, SpeechTranscriber speech,
-                     ProjectDeepDive projects, SpeechRhythmAnalyzer rhythm, Clock clock) {
+                     ProjectDeepDive projects, SpeechRhythmAnalyzer rhythm, Clock clock, TranscriptCorrector corrector) {
         this.store = store;
         this.catalog = catalog;
         this.speech = speech;
         this.projects = projects;
         this.rhythm = rhythm;
         this.clock = clock;
+        this.corrector = corrector;
     }
 
     public Options options(String studentId) {
@@ -201,11 +204,14 @@ public final class InterviewService implements InterviewRecords {
             } catch (RuntimeException e) {
                 throw InterviewProblem.speechUnavailable();
             }
+            var question = session.current().question;
+            var corrected = corrector.correct(transcript, question.topic() + " " + question.text());
             session = store.change(studentId, id, tx -> {
                 var current = tx.session();
                 if (isCurrent(current, turnId, AUDIO_SAVED)) {
                     var turn = current.current();
-                    turn.transcript = transcript;
+                    turn.rawTranscript = transcript;
+                    turn.transcript = corrected.text().length() <= 12_000 ? corrected.text() : transcript;
                     turn.status = transcript.isEmpty() ? NO_ANSWER : TRANSCRIBED;
                     turn.rhythm = rhythm.analyze(audio.bytes(), audio.mediaType(), turn.shownAt, turn.startedAt, transcript);
                     if ((turn.question.stage() == Stage.PROJECT || turn.question.stage() == Stage.TECHNICAL)

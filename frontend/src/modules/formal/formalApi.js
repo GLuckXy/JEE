@@ -16,11 +16,11 @@ export function createFormalApi() {
       const form = new FormData()
       form.append('audio', blob, 'answer')
       return moduleRequest('POST', base + `/${id}/turns/${turn}/audio`, form, {
-        timeout: 370000,
+        timeout: 400000,
         onUploadProgress: e => { if (e.total && e.loaded >= e.total) sent?.() },
       })
     },
-    retry: (id, turn) => post(`/${id}/turns/${turn}/retry`, undefined, 370000),
+    retry: (id, turn) => post(`/${id}/turns/${turn}/retry`, undefined, 400000),
     skipFollowUp: (id, turn) => post(`/${id}/turns/${turn}/skip-follow-up`),
     end: (id, reason) => post(`/${id}/end`, { reason }),
     voiceStatus: () => moduleRequest('GET', '/voice/status'),
