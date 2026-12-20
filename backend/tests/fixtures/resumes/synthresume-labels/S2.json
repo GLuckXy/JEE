@@ -1,0 +1,85 @@
+{
+  "basicInfo": {
+    "name": "李莉",
+    "phoneNumber": "18813145551",
+    "personalEmail": "lilyli@email.com",
+    "age": "",
+    "born": "1997.12.01",
+    "gender": "女",
+    "desiredLocation": [],
+    "currentLocation": "杭州市西湖文化新城区",
+    "placeOfOrigin": "江苏南京"
+  },
+  "workExperience": [
+    {
+      "companyName": "校社团青蓝社团",
+      "position": "社长",
+      "employmentPeriod": {
+        "startDate": "",
+        "endDate": ""
+      },
+      "jobDescription_refer_index_range": [
+        1,
+        1
+      ],
+      "jobDescription": " 在校内期间曾任:校社团\"青蓝社团\"社长 (负责开展各类讲座);",
+      "internship": 0
+    },
+    {
+      "companyName": "安心大学安心社",
+      "position": "社员",
+      "employmentPeriod": {
+        "startDate": "",
+        "endDate": ""
+      },
+      "jobDescription_refer_index_range": [
+        2,
+        2
+      ],
+      "jobDescription": " 大一下学期:担任安心大学\"安心社\"社员;",
+      "internship": 0
+    },
+    {
+      "companyName": "",
+      "position": "学生会副主席",
+      "employmentPeriod": {
+        "startDate": "2019.01",
+        "endDate": "2020.02"
+      },
+      "jobDescription_refer_index_range": [
+        4,
+        5
+      ],
+      "jobDescription": "个期间内完成多项与组织相关和与大学社团设计宣传相关设计开发内容工\n作并受到好评。",
+      "internship": 0
+    }
+  ],
+  "education": [
+    {
+      "school": "南京艺术设计大学",
+      "major": "视觉传达",
+      "degreeLevel": "本科",
+      "period": {
+        "startDate": "2016.09",
+        "endDate": "2020.07"
+      },
+      "department": "",
+      "educationDescription": ""
+    }
+  ],
+  "pages": [
+    {
+      "page_number": 1,
+      "has_text": true,
+      "has_image": true,
+      "has_faces": false,
+      "faces_count": 0
+    }
+  ],
+  "metadata": {
+    "text_lines_count": 52,
+    "pages_count": 1,
+    "total_faces": 0,
+    "processing_timestamp": "2025-06-16T23:45:40.598235"
+  }
+}

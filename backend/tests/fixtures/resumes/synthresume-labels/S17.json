@@ -1,0 +1,96 @@
+{
+  "basicInfo": {
+    "name": "张伟",
+    "phoneNumber": "13712345678",
+    "personalEmail": "zhangwei@126.com",
+    "age": "",
+    "born": "",
+    "gender": "",
+    "desiredLocation": [],
+    "currentLocation": "",
+    "placeOfOrigin": ""
+  },
+  "workExperience": [
+    {
+      "companyName": "百度科技有限公司",
+      "position": "Java实习生",
+      "employmentPeriod": {
+        "startDate": "2013.03",
+        "endDate": "至今"
+      },
+      "jobDescription_refer_index_range": [
+        15,
+        18
+      ],
+      "jobDescription": "对百度数据分析平台 3.0 项目进行二次开发与维护\n实现数据分析师和产品人员提出的新需求\n修改现有模块以适应新需求\n排除平台故障与修复bug",
+      "internship": 1
+    },
+    {
+      "companyName": "四川大成融信科技有限公司",
+      "position": "",
+      "employmentPeriod": {
+        "startDate": "2012.07",
+        "endDate": "2012.08"
+      },
+      "jobDescription_refer_index_range": [
+        21,
+        24
+      ],
+      "jobDescription": "实现项目经理和客户提出的需求\n负责权限管理模块的开发与设计\n对帐户管理、消费卡管理和客户配置模块进行垂直开发\n实现与金蝶ERP系统的通信与同步工具",
+      "internship": 0
+    },
+    {
+      "companyName": "数字英才网",
+      "position": "Java实习生",
+      "employmentPeriod": {
+        "startDate": "2011.07",
+        "endDate": "2011.08"
+      },
+      "jobDescription_refer_index_range": [
+        27,
+        29
+      ],
+      "jobDescription": "为公司运营提供技术支持\n维护、升级公司外网及内部系统,讨论和编写新模块新功能\n负责编写公司的基于java的web项目的前后台的代码,维护日常的网站",
+      "internship": 1
+    }
+  ],
+  "education": [
+    {
+      "school": "北京大学",
+      "major": "计算机科学与技术",
+      "degreeLevel": "本科",
+      "period": {
+        "startDate": "2011.09",
+        "endDate": "2013.06"
+      },
+      "department": "",
+      "educationDescription": "GPA: 3.5/4.0"
+    },
+    {
+      "school": "北京技术学院",
+      "major": "软件工程",
+      "degreeLevel": "大专",
+      "period": {
+        "startDate": "2009.09",
+        "endDate": "2011.11"
+      },
+      "department": "",
+      "educationDescription": ""
+    }
+  ],
+  "pages": [
+    {
+      "page_number": 1,
+      "has_text": true,
+      "has_image": true,
+      "has_faces": false,
+      "faces_count": 0
+    }
+  ],
+  "metadata": {
+    "text_lines_count": 31,
+    "pages_count": 1,
+    "total_faces": 0,
+    "processing_timestamp": "2025-06-16T23:05:00.023519"
+  }
+}

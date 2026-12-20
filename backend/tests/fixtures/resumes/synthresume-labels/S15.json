@@ -1,0 +1,95 @@
+{
+  "basicInfo": {
+    "name": "蓝图",
+    "phoneNumber": "13687335788",
+    "personalEmail": "16149167851@qq.com",
+    "age": "",
+    "born": "1995-09",
+    "gender": "",
+    "desiredLocation": [],
+    "currentLocation": "湖南 长沙",
+    "placeOfOrigin": ""
+  },
+  "workExperience": [
+    {
+      "companyName": "系团总支",
+      "position": "信息部副部",
+      "employmentPeriod": {
+        "startDate": "2013.09",
+        "endDate": "2014.09"
+      },
+      "jobDescription_refer_index_range": [
+        30,
+        31
+      ],
+      "jobDescription": "在此职位上主要是带领着本部门的成员有效率地完成本部门的职责,增\n强了我的管理能力同时意识到团队合作的重要性。",
+      "internship": 0
+    },
+    {
+      "companyName": "联通营业厅",
+      "position": "业务员",
+      "employmentPeriod": {
+        "startDate": "2014.09",
+        "endDate": "2014.06"
+      },
+      "jobDescription_refer_index_range": [
+        33
+      ],
+      "jobDescription": "",
+      "internship": 0
+    },
+    {
+      "companyName": "校内电脑工作室",
+      "position": "电脑维修员",
+      "employmentPeriod": {
+        "startDate": "2014.09",
+        "endDate": "2014.06"
+      },
+      "jobDescription_refer_index_range": [
+        35,
+        36
+      ],
+      "jobDescription": "为在校学生进行基本的电脑故障维修,安装系统以及电脑各配件的销\n售。",
+      "internship": 0
+    }
+  ],
+  "education": [
+    {
+      "school": "武冈职业中专",
+      "major": "计算机专业",
+      "degreeLevel": "专科",
+      "period": {
+        "startDate": "2010.09",
+        "endDate": "2013.06"
+      },
+      "department": "",
+      "educationDescription": "在校期间参加过各种专业知识比赛,通过职高对口考上了本科学院。"
+    },
+    {
+      "school": "湖南女子学院",
+      "major": "计算机科学与技术专业",
+      "degreeLevel": "本科",
+      "period": {
+        "startDate": "2013.09",
+        "endDate": "至今"
+      },
+      "department": "",
+      "educationDescription": "在校期间,通过所学知识进行过一些小型项目的开发。"
+    }
+  ],
+  "pages": [
+    {
+      "page_number": 1,
+      "has_text": true,
+      "has_image": true,
+      "has_faces": false,
+      "faces_count": 0
+    }
+  ],
+  "metadata": {
+    "text_lines_count": 47,
+    "pages_count": 1,
+    "total_faces": 0,
+    "processing_timestamp": "2025-06-17T03:02:03.055455"
+  }
+}

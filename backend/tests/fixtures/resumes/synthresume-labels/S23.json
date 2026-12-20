@@ -1,0 +1,71 @@
+{
+  "basicInfo": {
+    "name": "赵敏敏",
+    "phoneNumber": "15687936721",
+    "personalEmail": "zmmin9203@163.com",
+    "age": "",
+    "born": "",
+    "gender": "",
+    "desiredLocation": [],
+    "currentLocation": "",
+    "placeOfOrigin": ""
+  },
+  "workExperience": [
+    {
+      "companyName": "北京泰合医疗营销公司",
+      "position": "实习员",
+      "employmentPeriod": {
+        "startDate": "2016.08",
+        "endDate": ""
+      },
+      "jobDescription_refer_index_range": [
+        7,
+        12
+      ],
+      "jobDescription": "在医院对病人进行药物使用指导工作,提升医疗服务水平,共指导过数千 名的\n药物病人使用者们了解自己病况运用专业知识,跟踪药物治疗的实施及反馈,并将效果\n分析整理到报告当中;协调各类客户进行用药说明会议沟通指导药物如何更好的进行使\n用,期间服务多家公司团体,帮助数百家庭完成药物使用沟通协调管理经验丰富的活动,\n累计为公司带来数千万的市场份额增长率 (具有优秀的产品解说推荐技术能力,对各\n类药物及其功效作用有深",
+      "internship": 1
+    },
+    {
+      "companyName": "中国药品流通企业管理协会",
+      "position": "实习会员 社会志愿者",
+      "employmentPeriod": {
+        "startDate": "2015.06",
+        "endDate": ""
+      },
+      "jobDescription_refer_index_range": [
+        15,
+        16
+      ],
+      "jobDescription": " 在药品安全公益宣传项目中的实践员,与各大学高校志愿团队多次成功举办系列培训沙龙及\n公共传播教育研讨会和各类活动:为近百所学校提供医药药品健康知识培训指导、教育引导;",
+      "internship": 1
+    }
+  ],
+  "education": [
+    {
+      "school": "燕京医学院",
+      "major": "医药营销",
+      "degreeLevel": "",
+      "period": {
+        "startDate": "",
+        "endDate": ""
+      },
+      "department": "",
+      "educationDescription": ""
+    }
+  ],
+  "pages": [
+    {
+      "page_number": 1,
+      "has_text": true,
+      "has_image": true,
+      "has_faces": false,
+      "faces_count": 0
+    }
+  ],
+  "metadata": {
+    "text_lines_count": 21,
+    "pages_count": 1,
+    "total_faces": 0,
+    "processing_timestamp": "2025-06-17T00:50:01.791565"
+  }
+}

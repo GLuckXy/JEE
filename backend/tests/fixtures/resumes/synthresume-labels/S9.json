@@ -1,0 +1,71 @@
+{
+  "basicInfo": {
+    "name": "李华",
+    "phoneNumber": "13812345678",
+    "personalEmail": "lihua@example.com",
+    "age": "",
+    "born": "",
+    "gender": "",
+    "desiredLocation": [],
+    "currentLocation": "北京市朝阳区建国路 88 号",
+    "placeOfOrigin": ""
+  },
+  "workExperience": [
+    {
+      "companyName": "北京华夏科技有限公司",
+      "position": "人力资源实习生",
+      "employmentPeriod": {
+        "startDate": "2011.09",
+        "endDate": "2012.04"
+      },
+      "jobDescription_refer_index_range": [
+        7,
+        9
+      ],
+      "jobDescription": "协助人力资源经理完成公司行政事务工作及部门内部日常事务工作\n协助人力资源经理编制合同和各种文件,安排会议,作会议记录等\n完成材料收集、档案管理、文书起草、公文制定、文件收发等工作",
+      "internship": 1
+    },
+    {
+      "companyName": "北京天启信息技术有限公司",
+      "position": "HR助理",
+      "employmentPeriod": {
+        "startDate": "2011.09",
+        "endDate": "2012.04"
+      },
+      "jobDescription_refer_index_range": [
+        11,
+        13
+      ],
+      "jobDescription": "代表公司与智联招聘签约,发布招聘信息\n负责简历筛选、沟通及协调,与中国区经理一起面试应聘者\n协助办理新进员工的入职手续,以及升迁调动工作的申请等",
+      "internship": 0
+    }
+  ],
+  "education": [
+    {
+      "school": "北京大学经济学院",
+      "major": "人力资源管理",
+      "degreeLevel": "本科",
+      "period": {
+        "startDate": "2008.06",
+        "endDate": "2012.06"
+      },
+      "department": "",
+      "educationDescription": "连续 3 年获得二等奖学金:(班级排名前 5)RMB 1,500 2008-2011"
+    }
+  ],
+  "pages": [
+    {
+      "page_number": 1,
+      "has_text": true,
+      "has_image": true,
+      "has_faces": false,
+      "faces_count": 0
+    }
+  ],
+  "metadata": {
+    "text_lines_count": 31,
+    "pages_count": 1,
+    "total_faces": 0,
+    "processing_timestamp": "2025-06-16T23:01:16.524434"
+  }
+}

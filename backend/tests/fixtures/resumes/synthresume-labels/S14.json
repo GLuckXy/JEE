@@ -1,0 +1,64 @@
+{
+  "basicInfo": {
+    "name": "林琳",
+    "phoneNumber": "13708762509",
+    "personalEmail": "459021746@qq.com",
+    "age": "",
+    "born": "",
+    "gender": "",
+    "desiredLocation": [],
+    "currentLocation": "",
+    "placeOfOrigin": ""
+  },
+  "workExperience": [
+    {
+      "companyName": "深圳深南电路公司",
+      "position": "产品经理岗实习生",
+      "employmentPeriod": {
+        "startDate": "2014.06",
+        "endDate": "2014.08"
+      },
+      "jobDescription_refer_index_range": [
+        13,
+        13
+      ],
+      "jobDescription": "深入理解电子产品生产的流程及其细节内容;参加相关产品的原型创建过程及质量控制监督活动,负责 收集及维护电子技术规格数据库(EODBS系统培训后获得)。期间还协助解决产品质量监控及工艺流 程的分析等问题,积累了有关生产质量标准控制的具体实践经验, 通过此锻炼进一步提高了自身的信息 分类汇总能力",
+      "internship": 1
+    }
+  ],
+  "education": [
+    {
+      "school": "华东理工大学",
+      "major": "电气工程及其自动化专业",
+      "degreeLevel": "本科",
+      "period": {
+        "startDate": "2010.09",
+        "endDate": "2014.06"
+      },
+      "department": "电气与自动化工程学院",
+      "educationDescription": ""
+    }
+  ],
+  "pages": [
+    {
+      "page_number": 1,
+      "has_text": true,
+      "has_image": true,
+      "has_faces": false,
+      "faces_count": 0
+    },
+    {
+      "page_number": 2,
+      "has_text": true,
+      "has_image": true,
+      "has_faces": false,
+      "faces_count": 0
+    }
+  ],
+  "metadata": {
+    "text_lines_count": 33,
+    "pages_count": 2,
+    "total_faces": 0,
+    "processing_timestamp": "2025-06-17T00:43:03.143106"
+  }
+}

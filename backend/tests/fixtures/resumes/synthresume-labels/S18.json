@@ -1,0 +1,71 @@
+{
+  "basicInfo": {
+    "name": "肖小翠",
+    "phoneNumber": "13800099987",
+    "personalEmail": "xiaosl@vip.qq.com",
+    "age": "",
+    "born": "",
+    "gender": "",
+    "desiredLocation": [],
+    "currentLocation": "中国北京",
+    "placeOfOrigin": ""
+  },
+  "workExperience": [
+    {
+      "companyName": "",
+      "position": "",
+      "employmentPeriod": {
+        "startDate": "2015.01",
+        "endDate": "2016.12"
+      },
+      "jobDescription_refer_index_range": [
+        29,
+        31
+      ],
+      "jobDescription": "",
+      "internship": 0
+    },
+    {
+      "companyName": "",
+      "position": "",
+      "employmentPeriod": {
+        "startDate": "2014.04",
+        "endDate": "2014.12"
+      },
+      "jobDescription_refer_index_range": [
+        33,
+        35
+      ],
+      "jobDescription": "",
+      "internship": 0
+    }
+  ],
+  "education": [
+    {
+      "school": "清源大学",
+      "major": "数据分析与金融统计学",
+      "degreeLevel": "本科",
+      "period": {
+        "startDate": "2012.09",
+        "endDate": "2016.06"
+      },
+      "department": "",
+      "educationDescription": "GPA :3.35,专业相关绩点: 3.61 主修: C++语言程序设计,网页设计,高等数学,算法设计分析,软件体系结构,数据库系统原理"
+    }
+  ],
+  "pages": [
+    {
+      "page_number": 1,
+      "has_text": true,
+      "has_image": true,
+      "has_faces": false,
+      "faces_count": 0
+    }
+  ],
+  "metadata": {
+    "text_lines_count": 39,
+    "pages_count": 1,
+    "total_faces": 0,
+    "processing_timestamp": "2025-06-16T23:02:01.712174"
+  }
+}

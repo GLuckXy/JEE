@@ -1,0 +1,71 @@
+{
+  "basicInfo": {
+    "name": "李敏",
+    "phoneNumber": "13812345678",
+    "personalEmail": "service@xx.me",
+    "age": "24",
+    "born": "",
+    "gender": "",
+    "desiredLocation": [],
+    "currentLocation": "中国广州",
+    "placeOfOrigin": ""
+  },
+  "workExperience": [
+    {
+      "companyName": "广州码神信息科技有限公司",
+      "position": "运营推广主管",
+      "employmentPeriod": {
+        "startDate": "2013.10",
+        "endDate": "至今"
+      },
+      "jobDescription_refer_index_range": [
+        9,
+        12
+      ],
+      "jobDescription": " 负责社会化媒体营销团队的搭建工作,制定相关运营策略和指标,带领团队实施计划;\n 网站常态运营活动规划和推进执行;\n 相关数据报告和统计,为公司决策层提供决策依据;\n 轻量级产品和应用的策划,统筹产品、技术团队成员实施;",
+      "internship": 0
+    },
+    {
+      "companyName": "广州南沙文化活动有限公司",
+      "position": "市场推广专员",
+      "employmentPeriod": {
+        "startDate": "2012.08",
+        "endDate": "2013.09"
+      },
+      "jobDescription_refer_index_range": [
+        14,
+        16
+      ],
+      "jobDescription": " 网络推广渠道搭建维护,包括QQ空间、微博、豆瓣等;\n 负责软硬广投放,网络舆情监控,公关稿撰写,事件营销策划;\n 标书制作和撰写,甲方沟通工作。",
+      "internship": 0
+    }
+  ],
+  "education": [
+    {
+      "school": "华南理工大学",
+      "major": "市场营销",
+      "degreeLevel": "本科",
+      "period": {
+        "startDate": "2008.09",
+        "endDate": "2012.07"
+      },
+      "department": "",
+      "educationDescription": "主修课程: 基本会计、统计学、市场营销、国际市场营销、市场调查与预测、商业心理学、广告学、公共关系学、货币银行学、经济法、国际贸易、大学英语、经济数学、计算机应用等。"
+    }
+  ],
+  "pages": [
+    {
+      "page_number": 1,
+      "has_text": true,
+      "has_image": true,
+      "has_faces": false,
+      "faces_count": 0
+    }
+  ],
+  "metadata": {
+    "text_lines_count": 25,
+    "pages_count": 1,
+    "total_faces": 0,
+    "processing_timestamp": "2025-06-16T22:09:39.772206"
+  }
+}

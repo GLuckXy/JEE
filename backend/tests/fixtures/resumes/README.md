@@ -1,21 +1,21 @@
 # 简历解析测试样本
 
-本目录供开发和课程验收时使用，共 42 份测试简历，包括随仓库提供的 8 份中文 PDF、可下载的 32 份公开合成简历和 2 份英文高校示例。
+本目录供开发和课程验收时使用，共 42 份测试简历，包括随仓库提供的 40 份中文 PDF 和 2 份英文高校示例链接。
 
 | 样本 | 数量 | 用途 |
 | --- | ---: | --- |
 | [chinese-contrast](chinese-contrast/) | 8 | Java 后端、Web 前端、软件测试、网络工程四组中文对照简历 |
-| downloaded/synthresume | 32 | 测试不同模板、复杂排版和字段识别 |
-| downloaded/synthresume-labels | 32 | 对应合成简历的原始 JSON 标注 |
+| [synthresume](synthresume/) | 32 | 测试不同模板、复杂排版和字段识别 |
+| [synthresume-labels](synthresume-labels/) | 32 | 对应合成简历的原始 JSON 标注 |
 | 英文高校示例 | 2 | 英文章节、教育和项目识别，见下方链接 |
 
-如需完整样本集，在仓库根目录执行：
+如需重新下载公开数据和两份英文高校示例，在仓库根目录执行：
 
 ```powershell
 pwsh -NoProfile -File backend/tests/fixtures/resumes/download-samples.ps1
 ```
 
-脚本从公开数据源下载剩余 34 份 PDF 和 32 份原始标注到本目录的 downloaded 文件夹。数据源的原始内容可能含合成联系方式，下载目录已加入 Git 忽略规则，供本地测试使用。
+脚本从公开数据源下载 34 份 PDF 和 32 份原始标注到本目录的 downloaded 文件夹。SynthResume 数据来自公开合成简历库，保留其原始内容与标注。重新下载的目录已加入 Git 忽略规则，避免重复提交。
 
 chinese-contrast 中每组 A 为标准章节，B 仅替换项目章节标题。人物、学校、实习单位及经历均为虚构。
 
@@ -41,7 +41,7 @@ chinese-contrast 中每组 A 为标准章节，B 仅替换项目章节标题。�
 
 ## 数据来源
 
-- [SynthResume](https://github.com/jijunhao/SyntheticResumeData) 是公开合成简历数据集。脚本下载的 S1 至 S32 的 PDF 和 JSON 均取自 [固定版本 3ecd091](https://github.com/jijunhao/SyntheticResumeData/tree/3ecd09129f65955e743aacf67f2785fcee10d461)，保留原文件内容及 [Apache-2.0 许可证](LICENSE-SynthResume.txt)。
+- [SynthResume](https://github.com/jijunhao/SyntheticResumeData) 是公开合成简历数据集。本目录 S1 至 S32 的 PDF 和 JSON 均取自 [固定版本 3ecd091](https://github.com/jijunhao/SyntheticResumeData/tree/3ecd09129f65955e743aacf67f2785fcee10d461)，保留原文件内容及 [Apache-2.0 许可证](LICENSE-SynthResume.txt)。
 - U02 英文简历 [Embry-Riddle — Computing Resume Sample](https://careerservices.erau.edu/-/media/files/career-services/resume-samples/computingresume---sample.pdf)。
 - U03 英文简历 [SUNY Brockport — Computer Science Sample Resume](https://www.brockport.edu/live/files/6105-computersciencesampleresumepdf)。
 

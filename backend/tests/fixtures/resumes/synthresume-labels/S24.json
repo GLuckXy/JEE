@@ -1,0 +1,71 @@
+{
+  "basicInfo": {
+    "name": "",
+    "phoneNumber": "13900239331",
+    "personalEmail": "27342201@qq.com",
+    "age": "",
+    "born": "1992-10",
+    "gender": "",
+    "desiredLocation": [],
+    "currentLocation": "广东省广州市",
+    "placeOfOrigin": ""
+  },
+  "workExperience": [
+    {
+      "companyName": "蓝天科技南京研发中心",
+      "position": "无线通信组",
+      "employmentPeriod": {
+        "startDate": "2015.05",
+        "endDate": "2015.09"
+      },
+      "jobDescription_refer_index_range": [
+        8,
+        15
+      ],
+      "jobDescription": "◆ 跟踪 TD-SCDMA、CDMA2000 最新技术趋势,收集、整理无线\n市场资料,进行深入产业发展分析,与人合作完成\nTD-SCDMA Content,独立完成“CDMA2000 Content;\n◆ 与部分制造商沟通交流,协助大唐移动成功进行 TD 试验网的新业\n务演示;\n◆ 深入了解 3G 产业链的发展与最新动态,提高了分析问题、与人沟\n通的能力;",
+      "internship": 1
+    },
+    {
+      "companyName": "蓝天科技有限公司 广州分公司",
+      "position": "薪酬调研实习生",
+      "employmentPeriod": {
+        "startDate": "2014.09",
+        "endDate": "2015.05"
+      },
+      "jobDescription_refer_index_range": [
+        16,
+        21
+      ],
+      "jobDescription": "◆ 电话确认报名客户基本信息,审核调查问卷,运用 SPSS 等专业工\n具进行数据分析,整理并 完善调查流程。\n◆ 全面了解薪酬结构和薪酬调查流程;\n◆ 提高了人际理解及沟通、问题解决、压力承担等能力;\n◆ 锻炼了管理和指导团队成员协同工作的能力。",
+      "internship": 1
+    }
+  ],
+  "education": [
+    {
+      "school": "蓝天信息工程大学",
+      "major": "市场营销专业",
+      "degreeLevel": "本科",
+      "period": {
+        "startDate": "2011.09",
+        "endDate": "2015.07"
+      },
+      "department": "",
+      "educationDescription": "主修课程:市场营销、消费者行为学、市场调研、组织行为学、财务会计、商务英语、企业 物流、供应链管理等。"
+    }
+  ],
+  "pages": [
+    {
+      "page_number": 1,
+      "has_text": true,
+      "has_image": true,
+      "has_faces": false,
+      "faces_count": 0
+    }
+  ],
+  "metadata": {
+    "text_lines_count": 53,
+    "pages_count": 1,
+    "total_faces": 0,
+    "processing_timestamp": "2025-06-16T22:44:29.119377"
+  }
+}

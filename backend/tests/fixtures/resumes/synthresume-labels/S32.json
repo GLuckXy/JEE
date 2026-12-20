@@ -1,0 +1,71 @@
+{
+  "basicInfo": {
+    "name": "秦龙",
+    "phoneNumber": "15232865918",
+    "personalEmail": "qinlong688@sina.com",
+    "age": "22",
+    "born": "",
+    "gender": "",
+    "desiredLocation": [],
+    "currentLocation": "上海市",
+    "placeOfOrigin": ""
+  },
+  "workExperience": [
+    {
+      "companyName": "四川兴邦建筑工程集团有限公司",
+      "position": "见习工程师",
+      "employmentPeriod": {
+        "startDate": "2018.09",
+        "endDate": "2019.05"
+      },
+      "jobDescription_refer_index_range": [
+        9,
+        12
+      ],
+      "jobDescription": "协助并参与工程设计与绘图工作,学习熟悉项目规划与管理。 协助监理和项目管理人员进行工作交流及\n文档更新记录。 直接操作监督土建筑工程施工项目,如墙体支撑、管道敷设、屋顶修善等项目。 参与建\n筑场地的考察记录与相关图纸的设计讨论和完善,有效加强了操作经验的积累与技术的优化。能熟练运\n用设计软件,及时与主管和施工人员协同沟通相关事宜,确保施工按照设计图精准运行施工。",
+      "internship": 1
+    },
+    {
+      "companyName": "航天五角置业开发有限公司",
+      "position": "计划助理实岗项目",
+      "employmentPeriod": {
+        "startDate": "2017.07",
+        "endDate": "2017.09"
+      },
+      "jobDescription_refer_index_range": [
+        14,
+        15
+      ],
+      "jobDescription": "实习涉及项目整体日程排排工期计算编制;项目实施周期计划时间更新发布,协同管理项目经理沟通交\n流信息处理。",
+      "internship": 1
+    }
+  ],
+  "education": [
+    {
+      "school": "四川工商学院",
+      "major": "土木工程专业",
+      "degreeLevel": "本科",
+      "period": {
+        "startDate": "2015.09",
+        "endDate": "2019.07"
+      },
+      "department": "",
+      "educationDescription": "在校期间获得国家二等奖学金,并顺利通过毕业设计答辩。同时参与中国建筑设计研究中心进行暑期项目辅助研究,专业理论和实际操作水平得到了很好的结合和提升。"
+    }
+  ],
+  "pages": [
+    {
+      "page_number": 1,
+      "has_text": true,
+      "has_image": true,
+      "has_faces": false,
+      "faces_count": 0
+    }
+  ],
+  "metadata": {
+    "text_lines_count": 29,
+    "pages_count": 1,
+    "total_faces": 0,
+    "processing_timestamp": "2025-06-17T03:42:14.364862"
+  }
+}

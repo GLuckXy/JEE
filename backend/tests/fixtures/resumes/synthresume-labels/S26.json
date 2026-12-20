@@ -1,0 +1,71 @@
+{
+  "basicInfo": {
+    "name": "王鹏飞",
+    "phoneNumber": "13800099987",
+    "personalEmail": "wp@vip.qq.com",
+    "age": "",
+    "born": "1990-08",
+    "gender": "",
+    "desiredLocation": [],
+    "currentLocation": "中国北京",
+    "placeOfOrigin": ""
+  },
+  "workExperience": [
+    {
+      "companyName": "翰星科技北京研发中心",
+      "position": "数据分析实习",
+      "employmentPeriod": {
+        "startDate": "2015.05",
+        "endDate": "2015.09"
+      },
+      "jobDescription_refer_index_range": [
+        7,
+        9
+      ],
+      "jobDescription": "◆ 进行业务数据分析,协助制定业务发展的优化方案。\n◆ 在团队协作框架下使用 Python,SQL 进行复杂数据挖掘分析处理。\n◆ 成熟解决问题,展示高效的自我组织调度能力。",
+      "internship": 1
+    },
+    {
+      "companyName": "瀚杰科技有限公司",
+      "position": "宣扬营销数据处理",
+      "employmentPeriod": {
+        "startDate": "2015.10",
+        "endDate": "至今"
+      },
+      "jobDescription_refer_index_range": [
+        12,
+        14
+      ],
+      "jobDescription": "◆ 使用现代 BI 软件构建数据报表,监控运营策略的转化与优化流程。\n◆ 合作完成数据报告撰写与推广数据洞察的沟通。\n工作同时注重于学习和引进新工具用于项目提升效率并实现精准数据驱动的战略改进建议。。",
+      "internship": 0
+    }
+  ],
+  "education": [
+    {
+      "school": "北京信息工程大学",
+      "major": "市场营销专业",
+      "degreeLevel": "本科",
+      "period": {
+        "startDate": "2011.09",
+        "endDate": "2015.07"
+      },
+      "department": "",
+      "educationDescription": "主修课程包括网络营销、项目运营管理、统计编程(R 和 Python)。数据处理的学术荣誉获得国家级技能评比第一与学术研究发表。"
+    }
+  ],
+  "pages": [
+    {
+      "page_number": 1,
+      "has_text": true,
+      "has_image": true,
+      "has_faces": false,
+      "faces_count": 0
+    }
+  ],
+  "metadata": {
+    "text_lines_count": 31,
+    "pages_count": 1,
+    "total_faces": 0,
+    "processing_timestamp": "2025-06-16T23:25:12.973644"
+  }
+}

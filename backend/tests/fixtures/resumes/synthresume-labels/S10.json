@@ -1,0 +1,85 @@
+{
+  "basicInfo": {
+    "name": "李明",
+    "phoneNumber": "13712345678",
+    "personalEmail": "liming@example.com",
+    "age": "",
+    "born": "",
+    "gender": "",
+    "desiredLocation": [],
+    "currentLocation": "北京市朝阳区朝阳北路 456 号, 100020",
+    "placeOfOrigin": ""
+  },
+  "workExperience": [
+    {
+      "companyName": "百度公司",
+      "position": "数据库管理员",
+      "employmentPeriod": {
+        "startDate": "2012.12",
+        "endDate": "2013.03"
+      },
+      "jobDescription_refer_index_range": [
+        15,
+        18
+      ],
+      "jobDescription": "- 一周内了解公司数据库管理的整个流程\n- 独立完成每日数据库备份,客户信息更正\n- 协助实现每月数据汇总,数据更正,数据查询\n- 进行数据库调优,在同事指导下进行参数调优,语句调优",
+      "internship": 0
+    },
+    {
+      "companyName": "校图书馆(软件阅览室)",
+      "position": "图书管理员",
+      "employmentPeriod": {
+        "startDate": "2011.09",
+        "endDate": "至今"
+      },
+      "jobDescription_refer_index_range": [
+        20,
+        23
+      ],
+      "jobDescription": "- 负责计算机类书架维护,用户信息维护和更新,保持图书馆整齐有序\n- 帮助学生和老师查找、搜索与其所软件教课程相关的图书或网络信息\n- 维护馆内打印机、台式电脑、苹果笔记本等设备的正常运转\n- 整理相关数据,定期追踪每本书的去向,生成相关统计报告",
+      "internship": 0
+    },
+    {
+      "companyName": "北京大学篮球社",
+      "position": "管理团队成员/ 社团优秀成员",
+      "employmentPeriod": {
+        "startDate": "2010.09",
+        "endDate": "至今"
+      },
+      "jobDescription_refer_index_range": [
+        25,
+        29
+      ],
+      "jobDescription": "- 组织社团活动,记录社员联系方式,联系各负责人,管理每周考勤表\n- 征收社员会费,报销活动费用,统计分析社团收入支出,并用Excel函数进行数据统计和处理\n- 保管篮球社器材、保持日常清洁,发放统一服装\n- 定期更新社团网站信息\n- 组织社团活动,制作2天出游攻略,安排住宿及车辆",
+      "internship": 0
+    }
+  ],
+  "education": [
+    {
+      "school": "北京大学",
+      "major": "计算机科学与技术",
+      "degreeLevel": "本科",
+      "period": {
+        "startDate": "2009.09",
+        "endDate": "2013.06"
+      },
+      "department": "",
+      "educationDescription": "- 二等奖学金 1 次 2010-2011 学年 - 导师:王晓东,专注软件开发、职业指导领域 - microsoft office办公软件(word, ppt, excel, access)python, c++, java, mysql, photoshop 等软件 - 曾发表《软件开发流程优化》论文"
+    }
+  ],
+  "pages": [
+    {
+      "page_number": 1,
+      "has_text": true,
+      "has_image": true,
+      "has_faces": false,
+      "faces_count": 0
+    }
+  ],
+  "metadata": {
+    "text_lines_count": 38,
+    "pages_count": 1,
+    "total_faces": 0,
+    "processing_timestamp": "2025-06-16T22:46:17.350075"
+  }
+}

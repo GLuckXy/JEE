@@ -1,0 +1,85 @@
+{
+  "basicInfo": {
+    "name": "高紫浩",
+    "phoneNumber": "13812345678",
+    "personalEmail": "gaozih@163.com",
+    "age": "",
+    "born": "",
+    "gender": "",
+    "desiredLocation": [],
+    "currentLocation": "北京市海淀区",
+    "placeOfOrigin": ""
+  },
+  "workExperience": [
+    {
+      "companyName": "",
+      "position": "",
+      "employmentPeriod": {
+        "startDate": "2014.09",
+        "endDate": "至今"
+      },
+      "jobDescription_refer_index_range": [
+        1,
+        3
+      ],
+      "jobDescription": "",
+      "internship": 0
+    },
+    {
+      "companyName": "",
+      "position": "",
+      "employmentPeriod": {
+        "startDate": "2012.06",
+        "endDate": "2014.09"
+      },
+      "jobDescription_refer_index_range": [
+        4,
+        7
+      ],
+      "jobDescription": "",
+      "internship": 0
+    },
+    {
+      "companyName": "",
+      "position": "",
+      "employmentPeriod": {
+        "startDate": "2013.11",
+        "endDate": "2013.12"
+      },
+      "jobDescription_refer_index_range": [
+        8,
+        11
+      ],
+      "jobDescription": "",
+      "internship": 0
+    }
+  ],
+  "education": [
+    {
+      "school": "清华大学",
+      "major": "计算机科学与技术",
+      "degreeLevel": "本科",
+      "period": {
+        "startDate": "2011.09",
+        "endDate": "至今"
+      },
+      "department": "",
+      "educationDescription": "GPA 3.8/4.0 专业排名 5/60"
+    }
+  ],
+  "pages": [
+    {
+      "page_number": 1,
+      "has_text": true,
+      "has_image": true,
+      "has_faces": false,
+      "faces_count": 0
+    }
+  ],
+  "metadata": {
+    "text_lines_count": 30,
+    "pages_count": 1,
+    "total_faces": 0,
+    "processing_timestamp": "2025-06-17T03:02:10.039735"
+  }
+}

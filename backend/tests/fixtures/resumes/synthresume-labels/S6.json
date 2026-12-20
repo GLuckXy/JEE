@@ -1,0 +1,71 @@
+{
+  "basicInfo": {
+    "name": "王晓铭",
+    "phoneNumber": "13812345678",
+    "personalEmail": "wangxm@163.com",
+    "age": "",
+    "born": "1991-02",
+    "gender": "",
+    "desiredLocation": [],
+    "currentLocation": "广东省深圳市",
+    "placeOfOrigin": ""
+  },
+  "workExperience": [
+    {
+      "companyName": "招商银行深圳支行",
+      "position": "个贷经理(助理)",
+      "employmentPeriod": {
+        "startDate": "2012.04",
+        "endDate": "至今"
+      },
+      "jobDescription_refer_index_range": [
+        12,
+        16
+      ],
+      "jobDescription": "工作职责:\n 销银行个人贷款产品,信用卡,POS 机。\n 协助签约,关注客户信用评估,跟进业务受理进度。\n 了解部分柜台的业务知识;学习理财知识。\n实践成果:较全面掌握个贷部业务,对整个银行业务流程都有了基础的了解和掌握,熟练掌握银行平台操作业务。",
+      "internship": 0
+    },
+    {
+      "companyName": "深圳税务师事务所",
+      "position": "软件工程师",
+      "employmentPeriod": {
+        "startDate": "2010.03",
+        "endDate": "2012.03"
+      },
+      "jobDescription_refer_index_range": [
+        18,
+        21
+      ],
+      "jobDescription": "工作职责:\n 整理企业记账凭证和账单,结合所学会计专业知识了解查账流程。\n 学习审查货币资金。\n实践成果:学会了填制审计工作底稿的相关程序以及会计处理。",
+      "internship": 0
+    }
+  ],
+  "education": [
+    {
+      "school": "星辰大学",
+      "major": "金融管理专业",
+      "degreeLevel": "本科",
+      "period": {
+        "startDate": "2008.09",
+        "endDate": "2012.07"
+      },
+      "department": "",
+      "educationDescription": "主修课程包括金融学、管理学、微观经济学、宏观经济学、中级微观经济学、中级宏观经济学、统计学、会计学、中级财务会计、税法、审计、税收筹划、国家预算、外汇理论与实务、私募股权投资与理论、计算机应用等。"
+    }
+  ],
+  "pages": [
+    {
+      "page_number": 1,
+      "has_text": true,
+      "has_image": true,
+      "has_faces": false,
+      "faces_count": 0
+    }
+  ],
+  "metadata": {
+    "text_lines_count": 31,
+    "pages_count": 1,
+    "total_faces": 0,
+    "processing_timestamp": "2025-06-17T03:09:53.436777"
+  }
+}

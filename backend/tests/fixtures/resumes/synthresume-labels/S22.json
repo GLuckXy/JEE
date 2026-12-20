@@ -1,0 +1,84 @@
+{
+  "basicInfo": {
+    "name": "李华",
+    "phoneNumber": "13812345678",
+    "personalEmail": "3837389@qq.comm",
+    "age": "",
+    "born": "",
+    "gender": "女",
+    "desiredLocation": [
+      "广州市"
+    ],
+    "currentLocation": "广东省深圳市",
+    "placeOfOrigin": "湖南省长沙市"
+  },
+  "workExperience": [
+    {
+      "companyName": "广州市汽车销售服务有限公司",
+      "position": "人事专员",
+      "employmentPeriod": {
+        "startDate": "2011.08",
+        "endDate": "2013.03"
+      },
+      "jobDescription_refer_index_range": [
+        16,
+        19
+      ],
+      "jobDescription": "♦ 负责公司每个月的考勤与跟进,\n与开发、招聘与配置,劳动法,人力资源管\n理软件。\n新员工的转正情况,",
+      "internship": 0
+    },
+    {
+      "companyName": "广州建材有限公司",
+      "position": "人事主管",
+      "employmentPeriod": {
+        "startDate": "2013.04",
+        "endDate": "2015.06"
+      },
+      "jobDescription_refer_index_range": [
+        30,
+        40
+      ],
+      "jobDescription": "♦ 人事工作的监督及主导人员招聘配\n英语六级\n人力资源证\n置、培训、及薪资、福利管理;\n全国计算机考试一级\n熟练操作办公软件\n♦ 公司安全、纪律工作的检查及完善公\n普通话甲等\n司各车间运作程序及监督执行;\n工作技能\n♦ 监督公司报刊出版及各种活动的组",
+      "internship": 0
+    }
+  ],
+  "education": [
+    {
+      "school": "广州大学",
+      "major": "",
+      "degreeLevel": "本科",
+      "period": {
+        "startDate": "2007.09",
+        "endDate": "2011.07"
+      },
+      "department": "人力资源管理科",
+      "educationDescription": "管理学、宏观经济学、管理信息系统、统计学、会计学、财务管理、人力资源管理,劳动经济学、绩效管理、薪酬与福利、培训与开发、招聘与配置,劳动法,人力资源管理软件。"
+    },
+    {
+      "school": "华南理工大学",
+      "major": "企业管理专业",
+      "degreeLevel": "硕士",
+      "period": {
+        "startDate": "2011.09",
+        "endDate": "2013.06"
+      },
+      "department": "",
+      "educationDescription": "主修课程:人力资源开发与管理、薪酬管理、管理经济学等。"
+    }
+  ],
+  "pages": [
+    {
+      "page_number": 1,
+      "has_text": true,
+      "has_image": true,
+      "has_faces": false,
+      "faces_count": 0
+    }
+  ],
+  "metadata": {
+    "text_lines_count": 64,
+    "pages_count": 1,
+    "total_faces": 0,
+    "processing_timestamp": "2025-06-17T01:55:27.022004"
+  }
+}

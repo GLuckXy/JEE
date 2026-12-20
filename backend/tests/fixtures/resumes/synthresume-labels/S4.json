@@ -1,0 +1,71 @@
+{
+  "basicInfo": {
+    "name": "陈晓",
+    "phoneNumber": "13876543210",
+    "personalEmail": "chenxiao@163.com",
+    "age": "28",
+    "born": "",
+    "gender": "",
+    "desiredLocation": [],
+    "currentLocation": "广州省广州市",
+    "placeOfOrigin": ""
+  },
+  "workExperience": [
+    {
+      "companyName": "广州捷信科技有限公司",
+      "position": "市场营销(实习生)",
+      "employmentPeriod": {
+        "startDate": "2016.04",
+        "endDate": "至今"
+      },
+      "jobDescription_refer_index_range": [
+        15,
+        17
+      ],
+      "jobDescription": "负责公司线上端资源的销售工作,包括开拓客户、制定投放计划等。\n对公司的市场推广进行周期性的评估和更新。\n对公司所有的市场项目全程负责一直到完成阶段",
+      "internship": 1
+    },
+    {
+      "companyName": "广州一百信息科技有限公司",
+      "position": "软件工程师",
+      "employmentPeriod": {
+        "startDate": "2014.03",
+        "endDate": "2015.03"
+      },
+      "jobDescription_refer_index_range": [
+        19,
+        21
+      ],
+      "jobDescription": "负责公司业务系统的设计及改进,参与公司网上商城系统产品功能设计及实施工作。\n负责客户调研、客户需求分析、方案写作等工作,参与公司多个大型电子商务的策划工作,担任大商集团网\n上商城一期建设项目经理。",
+      "internship": 0
+    }
+  ],
+  "education": [
+    {
+      "school": "广州科技大学",
+      "major": "市场营销",
+      "degreeLevel": "本科",
+      "period": {
+        "startDate": "2017.01",
+        "endDate": "2021.01"
+      },
+      "department": "",
+      "educationDescription": "主修课程:管理学、微观经济学、宏观经济学、管理信息系统、统计学、会计学、财务管理、市场营销、经济法、消费者行为学、国际市场营销"
+    }
+  ],
+  "pages": [
+    {
+      "page_number": 1,
+      "has_text": true,
+      "has_image": true,
+      "has_faces": false,
+      "faces_count": 0
+    }
+  ],
+  "metadata": {
+    "text_lines_count": 35,
+    "pages_count": 1,
+    "total_faces": 0,
+    "processing_timestamp": "2025-06-16T23:21:54.585414"
+  }
+}
