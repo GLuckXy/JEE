@@ -80,6 +80,8 @@ java -jar backend/target/ai-inter-backend-0.1.0-SNAPSHOT.jar
 
 自动化测试默认使用 H2 内存库和独立签名材料，私有夹具保存在 `backend/target/test-private-files`。仅显式配置时才连接 MySQL 测试库。
 
+简历上传与解析验收可使用[简历测试样本](backend/tests/fixtures/resumes/README.md)，其中提供 8 份中文 PDF、公开数据集下载脚本、原始标注来源和 42 份简历实测结果。
+
 ## Windows 本机数据库配置
 
 数据库负责人确认建库建表后，可在 PowerShell 7 中执行：
